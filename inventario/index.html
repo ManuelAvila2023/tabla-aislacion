@@ -121,6 +121,9 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
 .legend-row span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .legend-row .lz::before{background:var(--minus)} .legend-row .ll::before{background:#e0a800}
 .dhead{padding:6px 14px;background:var(--accent-soft);font:700 .85rem var(--display);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+.dfoot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 14px;border-bottom:6px solid var(--bg);font:600 .9rem var(--body);background:var(--surface)}
+.dfoot b{font:700 1.15rem var(--display)}
+.dfoot.st-zero{color:var(--minus)} .dfoot.st-low{color:var(--warn-fg)}
 </style>
 </head>
 <body>
@@ -475,15 +478,21 @@ function renderTotales(){
   arr.sort((a, b) => (dval(a) - dval(b)) || (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
   const tot = arr.reduce((s, o) => s + o.total, 0);
   $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${tot}</b> piezas · <b>${pies(tot)}</b> pies</span>`;
-  let prevL = null;
-  $('#totales').innerHTML = arr.length ? arr.map(o => {
+  const groups = [];
+  arr.forEach(o => { const L = window.LETRAS[`${o.pipa}x${o.esp}`] || null; const g = groups.length && groups[groups.length - 1].L === L ? groups[groups.length - 1] : (groups.push({ L, items: [] }), groups[groups.length - 1]); g.items.push(o); });
+  const rowHtml = o => {
     const L = window.LETRAS[`${o.pipa}x${o.esp}`];
-    const head = L !== prevL ? `<div class="dhead">${L ? `Diámetro ${L} · ${window.DIAM[L]}"` : 'Sin letra en la tabla'}</div>` : '';
-    prevL = L;
     const lvl = o.total === 0 ? ' st-zero' : o.total <= 10 ? ' st-low' : '';
-    return head + `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${L ? `<span class="let">${L}</span>` : ''}</div>
+    return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${L ? `<span class="let">${L}</span>` : ''}</div>
       <div class="big">${o.total}<small class="ft">${pies(o.total)} pies</small></div>
       <div class="where">${o.where.length ? o.where.map(esc).join('<span aria-hidden="true">·</span>') : 'Sin piezas'}</div></div>`;
+  };
+  $('#totales').innerHTML = groups.length ? groups.map(g => {
+    const t = g.items.reduce((s, o) => s + o.total, 0);
+    const lvl = t === 0 ? ' st-zero' : t <= 10 ? ' st-low' : '';
+    const name = g.L ? `Diámetro ${g.L} · ${window.DIAM[g.L]}"` : 'Sin letra en la tabla';
+    return `<div class="dhead">${name}</div>` + g.items.map(rowHtml).join('') +
+      `<div class="dfoot${lvl}"><span>Total ${g.L ? 'diámetro ' + g.L : ''}</span><span><b>${t}</b> piezas · <b>${pies(t)}</b> pies</span></div>`;
   }).join('') : `<div class="empty">${q ? 'No hay ninguna medida que coincida.' : 'Todavía no hay inventario.'}</div>`;
 }
 $('#q').addEventListener('input', e => { st.q = e.target.value; renderTotales(); });
