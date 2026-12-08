@@ -120,6 +120,7 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
 .legend-row{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .legend-row span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .legend-row .lz::before{background:var(--minus)} .legend-row .ll::before{background:#e0a800}
+.dhead{padding:6px 14px;background:var(--accent-soft);font:700 .85rem var(--display);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -470,13 +471,17 @@ function renderTotales(){
   });
   let arr = [...g.values()];
   if (q) arr = arr.filter(o => `${o.pipa}x${o.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
-  sortItems(arr);
+  const dval = o => { const L = window.LETRAS[`${o.pipa}x${o.esp}`]; return L && window.DIAM ? num(window.DIAM[L]) : 1e9; };
+  arr.sort((a, b) => (dval(a) - dval(b)) || (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
   const tot = arr.reduce((s, o) => s + o.total, 0);
   $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${tot}</b> piezas · <b>${pies(tot)}</b> pies</span>`;
+  let prevL = null;
   $('#totales').innerHTML = arr.length ? arr.map(o => {
     const L = window.LETRAS[`${o.pipa}x${o.esp}`];
+    const head = L !== prevL ? `<div class="dhead">${L ? `Diámetro ${L} · ${window.DIAM[L]}"` : 'Sin letra en la tabla'}</div>` : '';
+    prevL = L;
     const lvl = o.total === 0 ? ' st-zero' : o.total <= 10 ? ' st-low' : '';
-    return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${L ? `<span class="let">${L}</span>` : ''}</div>
+    return head + `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${L ? `<span class="let">${L}</span>` : ''}</div>
       <div class="big">${o.total}<small class="ft">${pies(o.total)} pies</small></div>
       <div class="where">${o.where.length ? o.where.map(esc).join('<span aria-hidden="true">·</span>') : 'Sin piezas'}</div></div>`;
   }).join('') : `<div class="empty">${q ? 'No hay ninguna medida que coincida.' : 'Todavía no hay inventario.'}</div>`;
