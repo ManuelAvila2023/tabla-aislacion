@@ -113,6 +113,13 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
 .pill{font:600 .85rem var(--body);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
 .big .ft{display:block;font:500 .78rem var(--body);color:var(--muted);text-align:right;margin-top:2px}
 .grand small{font:500 .85rem var(--body);opacity:.85}
+.tot .row.st-zero{background:var(--minus-soft);box-shadow:inset 4px 0 0 var(--minus)}
+.tot .row.st-zero .big,.tot .row.st-zero .med{color:var(--minus)}
+.tot .row.st-low{background:var(--warn-soft);box-shadow:inset 4px 0 0 #e0a800}
+.tot .row.st-low .big{color:var(--warn-fg)}
+.legend-row{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.legend-row span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend-row .lz::before{background:var(--minus)} .legend-row .ll::before{background:#e0a800}
 </style>
 </head>
 <body>
@@ -179,6 +186,7 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
   <main id="view-totales" hidden style="flex-direction:column;gap:12px">
     <input type="search" id="q" placeholder="Buscar medida, ej. 12x2" aria-label="Buscar medida" autocomplete="off">
     <div class="sum" id="tot-sum"></div>
+    <div class="legend-row"><span class="lz">Agotada (0)</span><span class="ll">Quedan 10 o menos</span></div>
     <div class="list tot" id="totales"></div>
   </main>
 
@@ -467,7 +475,8 @@ function renderTotales(){
   $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${tot}</b> piezas · <b>${pies(tot)}</b> pies</span>`;
   $('#totales').innerHTML = arr.length ? arr.map(o => {
     const L = window.LETRAS[`${o.pipa}x${o.esp}`];
-    return `<div class="row"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${L ? `<span class="let">${L}</span>` : ''}</div>
+    const lvl = o.total === 0 ? ' st-zero' : o.total <= 10 ? ' st-low' : '';
+    return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${L ? `<span class="let">${L}</span>` : ''}</div>
       <div class="big">${o.total}<small class="ft">${pies(o.total)} pies</small></div>
       <div class="where">${o.where.length ? o.where.map(esc).join('<span aria-hidden="true">·</span>') : 'Sin piezas'}</div></div>`;
   }).join('') : `<div class="empty">${q ? 'No hay ninguna medida que coincida.' : 'Todavía no hay inventario.'}</div>`;
