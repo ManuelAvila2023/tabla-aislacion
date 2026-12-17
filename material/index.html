@@ -150,6 +150,28 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 .bloc button{all:unset;cursor:pointer;font:600 1rem var(--body);color:var(--accent);text-decoration:underline}
 .card.st-zero{border-color:var(--minus);background:var(--minus-soft)} .card.st-low{border-color:#e0a800;background:var(--warn-soft)}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#print-area{display:none}
+@media print{
+  @page{size:letter;margin:12mm}
+  body.printing > *:not(#print-area){display:none!important}
+  body.printing{background:#fff!important;color:#000!important}
+  body.printing #print-area{display:block!important;font:10.5pt/1.3 "Inter",Arial,sans-serif;color:#000}
+  #print-area h1{font:700 18pt "Barlow Condensed",Arial Narrow,sans-serif;margin:0;text-transform:uppercase;letter-spacing:.02em}
+  #print-area .meta{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:4px;margin:2px 0 8px;font-size:9.5pt}
+  #print-area .resumen{display:flex;gap:18px;margin:0 0 10px;font-size:10.5pt}
+  #print-area .resumen b{font-size:13pt}
+  #print-area h2{font:700 12.5pt "Barlow Condensed",Arial Narrow,sans-serif;text-transform:uppercase;margin:12px 0 4px;padding:3px 6px;background:#e9e9e9;border-left:4px solid #000;break-after:avoid}
+  #print-area table{width:100%;border-collapse:collapse;margin-bottom:6px}
+  #print-area th{font-size:8.5pt;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1.5px solid #000;padding:3px 5px}
+  #print-area td{border-bottom:.5px solid #999;padding:3px 5px;vertical-align:top}
+  #print-area td.n,#print-area th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #print-area tr{break-inside:avoid}
+  #print-area tr.z td{color:#000;font-weight:700} #print-area tr.z td.n:first-of-type{text-decoration:line-through}
+  #print-area tfoot td{font-weight:700;border-top:1.5px solid #000;border-bottom:none}
+  #print-area .traila{break-inside:auto} #print-area .traila + .traila{break-before:page}
+  #print-area .chk{width:16mm;border-left:.5px solid #999}
+  #print-area .pie{margin-top:10px;font-size:8.5pt;color:#444}
+}
 </style>
 </head>
 <body>
@@ -215,11 +237,17 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
     <div class="legend-row"><span class="lz">Agotado (0)</span><span class="ll">Quedan 30 pies o menos (5 codos 90° o menos)</span></div>
     <div class="card" style="gap:8px">
       <h3>Reporte</h3>
+      <p class="label" style="margin:4px 0 0">Imprimir o guardar PDF</p>
       <div class="seg2">
-        <button class="btn" id="rep-medida" type="button">Por medida</button>
+        <button class="btn" id="pr-medida" type="button">🖨 Por medida</button>
+        <button class="btn" id="pr-traila" type="button">🖨 Por traila</button>
+      </div>
+      <p class="label" style="margin:8px 0 0">Enviar como texto</p>
+      <div class="seg2">
+        <button class="btn ghost" id="rep-medida" type="button">Por medida</button>
         <button class="btn ghost" id="rep-traila" type="button">Por traila</button>
       </div>
-      <p class="note" id="rep-msg">Se copia en texto para pegar en WhatsApp o correo. Si hay algo escrito en el buscador, el reporte solo incluye esas medidas.</p>
+      <p class="note" id="rep-msg">Imprimir abre las hojas para imprimir o guardar en PDF (en iPhone: Compartir → Guardar en Archivos). Si hay algo escrito en el buscador, el reporte solo incluye esas medidas.</p>
     </div>
     <div class="list tot" id="totales"></div>
   </main>
@@ -242,6 +270,7 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
   </main>
 </div>
 
+<div id="print-area" aria-hidden="true"></div>
 <script>window.UPDS = [{ id: "trailas-61-68", rows: [["61", "Recta", "16", "4", 24], ["61", "Recta", "9", "3 1/2", 21], ["61", "Recta", "9", "4", 9], ["61", "Recta", "10", "4", 9], ["61", "Recta", "10", "3 1/2", 81], ["61", "Recta", "11", "3 1/2", 96], ["61", "Recta", "10", "1", 36], ["61", "Recta", "16", "2", 9], ["61", "Recta", "12", "1 1/2", 3], ["61", "Recta", "8", "1 1/2", 17.5], ["61", "Recta", "9", "2", 6], ["61", "Recta", "11", "1 1/2", 4.5], ["61", "Recta", "5", "1", 9], ["61", "Recta", "5", "1 1/2", 3], ["61", "Recta", "1 1/2", "2 1/2", 6], ["61", "Recta", "5", "2", 3], ["61", "Recta", "1 1/2", "1 1/2", 10.5], ["61", "Recta", "1 1/2", "2", 3], ["61", "Recta", "2", "1 1/2", 1.5], ["61", "Recta", "3", "3 1/2", 12], ["61", "Recta", "8", "4", 14], ["61", "Recta", "8", "2", 4], ["61", "Poly", "10", "2", 5.5], ["61", "Poly", "9", "1 1/2", 3], ["61", "Poly", "4", "1 1/2", 7.5], ["61", "Poly", "16", "1", 1.5], ["61", "Poly", "3", "1 1/2", 7.5], ["61", "Poly", "7", "2", 6], ["61", "Poly", "6", "3 1/2", 1.5], ["61", "Poly", "4", "3 1/2", 15], ["61", "Poly", "8", "1", 12], ["61", "Poly", "6", "2", 10.5], ["61", "Poly", "2", "1 1/2", 1.5], ["61", "Poly", "12", "1 1/2", 5], ["61", "90°", "3", "2", 4], ["61", "90°", "3", "1 1/2", 2.5], ["61", "90°", "3", "3 1/2", 1], ["61", "90°", "9", "2", 1], ["61", "90°", "6", "2", 0.5], ["61", "90°", "1 1/2", "3", 4], ["68", "Recta", "4", "3 1/2", 86], ["68", "Recta", "4", "2", 10], ["68", "Recta", "8", "4", 12], ["68", "Recta", "12", "2", 2], ["68", "Recta", "7", "3", 93], ["68", "Recta", "7", "2", 138], ["68", "Recta", "12", "1", 18], ["68", "Recta", "5", "3", 9], ["68", "Recta", "5", "2", 33], ["68", "Recta", "5", "1", 72], ["68", "Recta", "10", "1", 18], ["68", "Recta", "7", "1 1/2", 56], ["68", "Recta", "10", "3 1/2", 12], ["68", "Recta", "15", "1", 60], ["68", "Recta", "15", "4", 9], ["68", "Recta", "15", "3", 3], ["68", "Recta", "16", "3", 45], ["68", "Recta", "6", "4", 48], ["68", "Recta", "5", "3 1/2", 48], ["68", "Recta", "9", "3 1/2", 30], ["68", "Poly", "12", "2", 2], ["68", "Poly", "3", "2", 15], ["68", "Poly", "6", "2", 1.5], ["68", "Poly", "3", "3 1/2", 9], ["68", "Poly", "1", "1 1/2", 4]] }]; window.SEED = [["1", "Recta", "1 1/2", "4", 212], ["1", "Recta", "1 1/2", "3", 11], ["1", "Recta", "1", "3 1/2", 180], ["1", "Recta", "2 1/2", "1 1/2", 366], ["1", "Recta", "3/4", "3", 12], ["1", "Recta", "1/2", "3", 18], ["1", "Recta", "1/2", "2 1/2", 80], ["1", "Recta", "1/2", "1 1/2", 55], ["1", "Recta", "1", "4", 100], ["1", "Recta", "2", "1 1/2", 335], ["1", "Recta", "2", "2 1/2", 9], ["1", "Recta", "2", "3", 33], ["1", "Recta", "2", "3 1/2", 32], ["1", "Recta", "2", "1", 54], ["1", "Recta", "1", "1", 0], ["1", "Recta", "1", "3", 6], ["1", "Recta", "1", "2", 4], ["1", "Recta", "1/2", "2", 8], ["1", "Recta", "3", "4", 0], ["1", "Recta", "2", "4", 18], ["2", "Poly", "5", "3", 108.5], ["2", "Poly", "4", "1", 55], ["2", "Poly", "4", "3", 39], ["2", "Poly", "7", "3", 70], ["2", "Poly", "3", "1 1/2", 402], ["2", "Poly", "8", "2", 4.5], ["2", "Poly", "4", "2", 80], ["2", "Poly", "4", "1 1/2", 187.5], ["2", "Poly", "20", "1 1/2", 6], ["2", "Poly", "8", "1 1/2", 30], ["2", "Poly", "7", "4", 30], ["2", "Poly", "10", "3 1/2", 6], ["2", "Poly", "1 1/2", "2", 33], ["2", "Poly", "2", "3 1/2", 89], ["2", "Poly", "3", "3", 283], ["2", "Poly", "10", "4", 9], ["2", "Poly", "4", "3 1/2", 32], ["2", "Poly", "6", "3 1/2", 24], ["2", "Poly", "8", "4", 43], ["2", "Poly", "1 1/2", "4", 87], ["2", "Poly", "14", "3 1/2", 36], ["2", "Poly", "12", "4", 3], ["2", "Poly", "3/4", "3", 1.5], ["2", "Poly", "6", "2", 6], ["2", "Poly", "1 1/2", "3", 4.5], ["2", "Poly", "3 1/2", "2", 2], ["2", "Poly", "2", "2 1/2", 2], ["2", "Poly", "1", "3", 9], ["2", "Poly", "1", "1 1/2", 3], ["4", "Recta", "10", "4", 0], ["4", "Recta", "11", "2", 33], ["4", "Recta", "10", "2 1/2", 0], ["4", "Recta", "10", "3 1/2", 3], ["4", "Recta", "10", "1 1/2", 40], ["4", "Recta", "12", "3", 206], ["4", "Recta", "11", "3", 13], ["4", "Recta", "15", "3", 103], ["4", "Recta", "9", "2", 0], ["4", "Recta", "9", "3", 0], ["4", "Recta", "8", "3 1/2", 6], ["4", "Recta", "8", "4", 1.5], ["4", "Recta", "8", "2 1/2", 15.5], ["4", "Recta", "5", "2 1/2", 14], ["4", "Recta", "9", "2 1/2", 9], ["4", "Recta", "5", "3", 15], ["4", "Recta", "2", "4", 72], ["4", "Recta", "2", "3", 6], ["4", "Recta", "8", "2", 5], ["4", "Recta", "8", "3", 1.5], ["4", "90°", "10", "2 1/2", 10], ["16", "Recta", "6", "3", 190], ["16", "Recta", "6", "2 1/2", 3], ["16", "Recta", "7", "2", 591], ["16", "Recta", "7", "3", 23], ["16", "Recta", "7", "2 1/2", 12], ["16", "Recta", "6", "3 1/2", 6], ["16", "Recta", "6", "1 1/2", 0], ["16", "Recta", "6", "4", 15], ["16", "Recta", "6", "2", 21], ["16", "Recta", "3 1/2", "1 1/2", 6], ["16", "Recta", "3", "4", 0], ["16", "Recta", "4", "3 1/2", 3], ["16", "Recta", "4", "4", 0], ["16", "Recta", "3", "1 1/2", 3], ["16", "Recta", "11", "2", 441], ["16", "Recta", "11", "3", 18], ["16", "Recta", "4 1/2", "1 1/2", 38], ["16", "Recta", "4", "2", 0], ["16", "Recta", "3/4", "3", 54], ["16", "Recta", "4", "1 1/2", 12], ["21", "Recta", "1", "1 1/2", 2981], ["21", "Recta", "1/2", "4", 336], ["21", "Recta", "1/2", "2", 99], ["21", "Recta", "2", "1 1/2", 100], ["21", "Recta", "2", "1", 68], ["21", "Recta", "2", "3", 6], ["21", "Recta", "1", "2 1/2", 189], ["21", "Recta", "1", "2", 297], ["21", "Recta", "2", "2", 0], ["21", "Recta", "1", "3", 437], ["21", "Recta", "1", "4", 320], ["57", "Recta", "3/4", "3", 208], ["57", "Recta", "2", "1 1/2", 180], ["57", "Recta", "2", "1", 21], ["57", "Recta", "1", "1", 8], ["57", "Recta", "1", "2", 24], ["57", "Recta", "1/2", "2", 6], ["57", "Recta", "3/4", "1 1/2", 58], ["57", "Recta", "3/4", "2", 168], ["57", "Recta", "3/4", "2 1/2", 20], ["57", "Recta", "10", "2 1/2", 4], ["23", "Recta", "12", "3", 16], ["57", "Recta", "10", "3", 4], ["61", "Recta", "8", "4", 0], ["57", "Recta", "8", "2", 205], ["57", "Recta", "6", "3", 40], ["57", "Recta", "6", "1 1/2", 168], ["23", "Recta", "4", "4", 15], ["57", "Recta", "4", "3", 24], ["57", "Recta", "4", "2", 4], ["57", "Recta", "4", "2 1/2", 8], ["57", "Recta", "1", "1 1/2", 178], ["57", "Recta", "1 1/2", "1 1/2", 12], ["63", "Recta", "1", "2 1/2", 168], ["57", "Recta", "1", "2 1/2", 4]];</script>
 <script src="../inventario/firebase-config.js"></script>
 <script type="module">
@@ -721,6 +750,56 @@ async function enviarReporte(modo){
 }
 $('#rep-medida').onclick = () => enviarReporte('medida');
 $('#rep-traila').onclick = () => enviarReporte('traila');
+
+
+// ---------------- imprimir ----------------
+function hojas(modo){
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  let its = ITEMS.slice();
+  if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  const fecha = new Date().toLocaleString('es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = its.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const nom = o => `${esc(o.pipa)} x ${esc(o.esp)}${o.tipo === 'Poly' ? ' (poly)' : ''}`;
+  const tlab = tp => tp === 'Recta' ? 'Normal' : tp === 'Poly' ? 'Poly' : 'Codos 90° (½ = un 45°)';
+  const head = (titulo, res) => `<h1>Inventario de material${titulo ? ' — ' + titulo : ''}</h1>
+    <div class="meta"><span>${fecha}${quien ? ' · Preparó: ' + esc(quien) : ''}</span><span>${q ? 'Filtro: ' + esc(st.q) : 'Todas las medidas'}</span></div>
+    <div class="resumen">${res || `<span>Total material: <b>${fmt(ft)} ft</b> (${piezas(ft)})</span>${cd ? `<span>Codos: <b>${codos(cd)}</b></span>` : ''}<span>Trailas: <b>${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}</b></span>`}</div>`;
+  let html = '';
+  if (modo === 'medida') {
+    html = head('por medida');
+    const g = new Map();
+    its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; if (i.qty) o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
+    const arr = sortItems([...g.values()]);
+    TIPOS.filter(tp => arr.some(o => o.tipo === tp)).forEach(tp => {
+      const li = arr.filter(o => o.tipo === tp), c = isCodo(tp), tot = li.reduce((s, o) => s + o.qty, 0);
+      html += `<h2>${tlab(tp)}</h2><table><thead><tr><th>Medida</th><th class="n">${c ? 'Codos' : 'Pies'}</th><th class="n">${c ? 'Mitades' : 'Piezas'}</th><th>Dónde (traila: cantidad)</th><th class="chk">Conteo</th></tr></thead><tbody>` +
+        li.map(o => `<tr class="${o.qty ? '' : 'z'}"><td>${nom(o)}</td><td class="n">${fmt(o.qty)}</td><td class="n">${c ? Math.round(o.qty * 2) : piezas(o.qty).replace(/ piezas?/, '')}</td><td>${o.qty ? o.where.join(' · ') : 'AGOTADO'}</td><td class="chk"></td></tr>`).join('') +
+        `</tbody><tfoot><tr><td>Total ${tlab(tp).toLowerCase()}</td><td class="n">${fmt(tot)}</td><td class="n">${c ? Math.round(tot * 2) : piezas(tot).replace(/ piezas?/, '')}</td><td>${li.length} medidas</td><td></td></tr></tfoot></table>`;
+    });
+  } else {
+    const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
+    html = ts.map((t, k) => {
+      const li = sortItems(its.filter(i => i.trailer === t));
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = li.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+      return `<section class="traila">${head('Traila ' + esc(t), `<span>Total traila: <b>${fmt(tf)} ft</b> (${piezas(tf)})</span>${tc ? `<span>Codos: <b>${codos(tc)}</b></span>` : ''}<span>Medidas: <b>${li.length}</b></span>`)}<table><thead><tr><th>Medida</th><th>Tipo</th><th class="n">Cantidad</th><th class="n">Piezas</th><th class="chk">Conteo</th></tr></thead><tbody>` +
+        li.map(i => `<tr class="${i.qty ? '' : 'z'}"><td>${nom(i)}</td><td>${i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : 'Codo 90°'}</td><td class="n">${isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft'}</td><td class="n">${isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty)}</td><td class="chk"></td></tr>`).join('') +
+        `</tbody><tfoot><tr><td colspan="2">Total traila ${esc(t)}</td><td class="n">${fmt(tf)} ft${tc ? ' · ' + fmt(tc) + ' codos' : ''}</td><td class="n">${piezas(tf)}</td><td></td></tr></tfoot></table></section>`;
+    }).join('').replace(/<section class="traila">([\s\S]*?)<h1>/g, (m, a) => m);
+  }
+  html += `<p class="pie">Medidas en pies (1 pieza = 3 ft; .5 = media pieza). Codos 90°: cada mitad es un 45°. La columna “Conteo” es para anotar a mano al revisar.</p>`;
+  return html;
+}
+function imprimir(modo){
+  const area = $('#print-area');
+  area.innerHTML = hojas(modo);
+  document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch (e) { done(); } setTimeout(done, 60000); }, 50);
+}
+$('#pr-medida').onclick = () => imprimir('medida');
+$('#pr-traila').onclick = () => imprimir('traila');
 
 let META = null, applying = false; const DONE = new Set();
 function applyUpdates(){
