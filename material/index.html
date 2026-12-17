@@ -240,6 +240,9 @@ const sub = (tp, n) => isCodo(tp) ? mitades(n) : 'pies · ' + piezas(n);
 const stepOf = tp => isCodo(tp) ? 1 : STEP;
 const docId = (t, tp, p, e) => `${t}_${tp}_${p}x${e}`.replace(/\//g, '-').replace(/ /g, '_').replace('°', 'g');
 const medida = it => `${it.pipa} x ${it.esp}`;
+const POLY_T = ['2', '61', '68'];
+const normTipo = (t, tp) => tp === 'Recta' && POLY_T.includes(String(t)) ? 'Poly' : tp;
+const mergeRows = rows => { const m = new Map(); rows.forEach(([t, tp, p, e, q]) => { tp = normTipo(t, tp); const k = docId(t, tp, p, e); const o = m.get(k) || [t, tp, p, e, 0]; o[4] += q; m.set(k, o); }); return [...m.values()]; };
 const KEY = 'mat-';
 
 // ---------------- data layer ----------------
@@ -372,7 +375,7 @@ function renderTrailer(){
   ts.forEach(t => {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'tr-' + t;
     b.textContent = t; b.setAttribute('aria-pressed', String(t) === String(st.trailer));
-    b.onclick = () => { st.trailer = t; st.editing = null; save(); if (!isCodo($('#add-tipo').value)) $('#add-tipo').value = String(t) === '2' ? 'Poly' : 'Recta'; render(); };
+    b.onclick = () => { st.trailer = t; st.editing = null; save(); if (!isCodo($('#add-tipo').value)) $('#add-tipo').value = POLY_T.includes(String(t)) ? 'Poly' : 'Recta'; render(); };
     tc.appendChild(b);
   });
   const add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.id = 'tr-add'; add.textContent = '+ Traila';
@@ -452,7 +455,7 @@ $('#add-form').addEventListener('submit', e => {
 $('#seed-btn').onclick = () => {
   if (!requireName()) return;
   const all = [...window.SEED, ...(window.UPDS || []).flatMap(u => u.rows)];
-  const changes = all.map(([t, tp, p, e, q]) => ({ id: docId(t, tp, p, e), trailer: t, tipo: tp, pipa: p, esp: e, set: q }));
+  const changes = mergeRows(all).map(([t, tp, p, e, q]) => ({ id: docId(t, tp, p, e), trailer: t, tipo: tp, pipa: p, esp: e, set: q }));
   store.write(changes, { trailer: '—', tipo: '', pipa: '', esp: '', delta: changes.reduce((s, c) => s + c.set, 0), antes: 0, despues: 0, quien, tipo2: 'carga' }).catch(showError);
 };
 
@@ -493,7 +496,7 @@ const ago = ms => {
 function renderMovs(){
   $('#movs').innerHTML = MOVS.length ? MOVS.map(m => {
     const ms = m.t && (m.t.toMillis ? m.t.toMillis() : m.t.ms);
-    if (m.tipo2 === 'poly2') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Traila 2 marcada toda como (poly)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+    if (m.tipo2 === 'poly2') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Traila ${esc(m.trailer || '2')} marcada toda como (poly)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
     if (m.tipo2 === 'importar') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Hoja importada: trailas ${esc(m.trailer)} (${m.n || ''} cambios)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
     if (m.tipo2 === 'hoja') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Hojas agregadas: trailas ${esc(m.trailer)}</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
     if (m.tipo2 === 'carga') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Carga inicial de las hojas</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
@@ -508,15 +511,15 @@ function renderMovs(){
 let migrating = false;
 function migrateT2(){
   if (migrating || store.mode === 'local' && false) return;
-  const rect = ITEMS.filter(i => String(i.trailer) === '2' && i.tipo === 'Recta');
+  const rect = ITEMS.filter(i => POLY_T.includes(String(i.trailer)) && i.tipo === 'Recta');
   if (!rect.length) return;
   migrating = true;
   const changes = [];
   rect.forEach(i => {
-    changes.push({ id: docId('2', 'Poly', i.pipa, i.esp), trailer: '2', tipo: 'Poly', pipa: i.pipa, esp: i.esp, delta: i.qty || 0 });
+    changes.push({ id: docId(i.trailer, 'Poly', i.pipa, i.esp), trailer: i.trailer, tipo: 'Poly', pipa: i.pipa, esp: i.esp, delta: i.qty || 0 });
     changes.push({ id: i.id, del: true });
   });
-  store.write(changes, { trailer: '2', tipo: 'Poly', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'poly2' })
+  store.write(changes, { trailer: [...new Set(rect.map(i => i.trailer))].join(', '), tipo: 'Poly', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'poly2' })
     .catch(showError).finally(() => { migrating = false; });
 }
 
@@ -564,10 +567,10 @@ function parseHoja(text){
     const pv = toNum(m[1]), ev = toNum(m[2]); let q = toNum(m[3]);
     if (!(pv > 0) || !(ev > 0) || !(q >= 0)) { errs.push(`Línea ${n + 1}: números inválidos en “${raw.trim()}”`); return; }
     if (half) q = q / 2;
-    const pipa = canonM(pv), esp = canonM(ev), id = docId(tr, tipo, pipa, esp);
-    const o = out.get(id) || { id, trailer: tr, tipo, pipa, esp, qty: 0 };
+    const tp = normTipo(tr, tipo), pipa = canonM(pv), esp = canonM(ev), id = docId(tr, tp, pipa, esp);
+    const o = out.get(id) || { id, trailer: tr, tipo: tp, pipa, esp, qty: 0 };
     o.qty += q; out.set(id, o);
-    if (duda) dudas.push(`#${tr} ${pipa} x ${esp}${tipo === 'Poly' ? ' (poly)' : tipo === '90°' ? ' codo' : ''}`);
+    if (duda) dudas.push(`#${tr} ${pipa} x ${esp}${tp === 'Poly' ? ' (poly)' : tp === '90°' ? ' codo' : ''}`);
   });
   return { rows: [...out.values()], errs, dudas };
 }
@@ -608,7 +611,7 @@ function applyUpdates(){
   const U = (window.UPDS || []).find(u => !META[u.id] && !DONE.has(u.id));
   if (!U) return;
   applying = true; DONE.add(U.id);
-  const changes = U.rows.map(([t, tp, p, e, q]) => ({ id: docId(t, tp, p, e), trailer: t, tipo: tp, pipa: p, esp: e, set: q }));
+  const changes = mergeRows(U.rows).map(([t, tp, p, e, q]) => ({ id: docId(t, tp, p, e), trailer: t, tipo: tp, pipa: p, esp: e, set: q }));
   const ts = [...new Set(U.rows.map(r => r[0]))].join(' y ');
   store.write(changes, { trailer: ts, tipo: '', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'hoja', flag: U.id })
     .catch(showError).finally(() => { applying = false; });
