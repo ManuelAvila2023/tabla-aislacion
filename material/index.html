@@ -195,6 +195,7 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 }
 .langbtn{font-weight:700;margin-left:auto}
 header .who{white-space:nowrap}
+html.solo #bres button[data-t]{pointer-events:none;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600}
 </style>
 </head>
 <body>
@@ -314,6 +315,7 @@ const ls = {
 // ---------------- idioma / language ----------------
 const LANG = ls.get('mat-lang', 'es');
 const EN_RULES = [
+  [/^Material · Consulta$/g, 'Material · View only'],
   [/Todos los codos 45° poly/g, 'All poly 45° elbows'], [/Todos los codos 90° poly/g, 'All poly 90° elbows'], [/Todos los codos poly/g, 'All poly elbows'], [/Todos los codos 45°/g, 'All 45° elbows'], [/Todos los codos 90°/g, 'All 90° elbows'], [/Todos los codos/g, 'All elbows'],
   // frases completas / full sentences
   [/¿Quién está usando la app\?/g, 'Who is using the app?'],
@@ -588,12 +590,14 @@ if (!store) {
 
 // ---------------- state ----------------
 let ITEMS = [], MOVS = [], loaded = false;
+const SOLO = !!window.SOLO_VER;
+if (SOLO) document.documentElement.classList.add('solo');
 let st = Object.assign({ trailer: null, view: 'trailer', q: '' }, ls.get(KEY + 'st', {}));
 st.editing = null;
 let quien = ls.get('inv-name', '');
 const save = () => ls.set(KEY + 'st', { trailer: st.trailer, view: st.view });
 
-function renderWho(){ $('#who').textContent = 'Usuario: ' + (quien || '—'); $('#name-card').hidden = !!quien; }
+function renderWho(){ if (SOLO) { $('#who').hidden = true; $('#name-card').hidden = true; return; } $('#who').textContent = 'Usuario: ' + (quien || '—'); $('#name-card').hidden = !!quien; }
 $('#who').onclick = () => { $('#name-card').hidden = false; $('#name-input').value = quien; $('#name-input').focus(); };
 $('#name-card').addEventListener('submit', e => {
   e.preventDefault();
@@ -784,6 +788,7 @@ function renderMovs(){
 
 let migrating = false;
 function migrateT2(){
+  if (SOLO) return;
   if (migrating || store.mode === 'local' && false) return;
   const rect = ITEMS.filter(i => POLY_T.includes(String(i.trailer)) && (i.tipo === 'Recta' || i.tipo === '90°' || i.tipo === '45°'));
   if (!rect.length) return;
@@ -947,7 +952,7 @@ function renderBuscar(){
 }
 $('#b-form').addEventListener('submit', e => { e.preventDefault(); st.bq = $('#bq').value; ls.set(KEY + 'bq', st.bq); renderBuscar(); $('#bq').blur(); });
 $('#bq').addEventListener('input', e => { st.bq = e.target.value; renderBuscar(); });
-$('#bres').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; st.trailer = b.dataset.t; save(); show('trailer'); render(); });
+$('#bres').addEventListener('click', e => { if (SOLO) return; const b = e.target.closest('button[data-t]'); if (!b) return; st.trailer = b.dataset.t; save(); show('trailer'); render(); });
 st.bq = ls.get(KEY + 'bq', ''); $('#bq').value = st.bq;
 
 
@@ -1152,7 +1157,7 @@ $('#pr-traila').onclick = () => imprimir('traila');
 
 let META = null, applying = false; const DONE = new Set();
 function applyUpdates(){
-  if (applying || !META || !loaded || !ITEMS.length) return;
+  if (SOLO || applying || !META || !loaded || !ITEMS.length) return;
   const U = (window.UPDS || []).find(u => !META[u.id] && !DONE.has(u.id));
   if (!U) return;
   applying = true; DONE.add(U.id);
@@ -1162,7 +1167,9 @@ function applyUpdates(){
     .catch(showError).finally(() => { applying = false; });
 }
 function render(){ renderWho(); renderTrailer(); renderBuscar(); renderTotales(); renderMovs(); }
-const VIEWS = ['trailer', 'buscar', 'totales', 'importar', 'historial'];
+const ALLV = ['trailer', 'buscar', 'totales', 'importar', 'historial'];
+const VIEWS = SOLO ? ['buscar', 'totales'] : ALLV;
+if (SOLO) ALLV.filter(k => !VIEWS.includes(k)).forEach(k => { $('#tab-' + k).remove(); $('#view-' + k).hidden = true; $('#view-' + k).style.display = 'none'; });
 function show(v){
   st.view = v; save();
   VIEWS.forEach(k => { const el = $('#view-' + k); el.hidden = k !== v; el.style.display = k === v ? 'flex' : 'none'; $('#tab-' + k).setAttribute('aria-selected', k === v); });
@@ -1181,7 +1188,7 @@ store.onItems((items, meta) => { setTimeout(tryAutoPrint, 0); loaded = true; cle
 store.onMeta(m => { META = m; applyUpdates(); });
 store.onMovs(m => { MOVS = m; renderMovs(); }, err => console.error(err));
 window.addEventListener('online', () => setStatus()); window.addEventListener('offline', () => setStatus({ fromCache: true }));
-show(VIEWS.includes(st.view) ? st.view : 'trailer');
+show(VIEWS.includes(st.view) ? st.view : VIEWS[0]);
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
 </script>

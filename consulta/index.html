@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script>window.SOLO_VER = true;</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Material · Consulta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Consulta">
+<meta name="theme-color" content="#b45309">
+<style>
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url("../fonts/inter-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url("../fonts/inter-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url("../fonts/inter-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+/* Layout: one-column yard tool — trailer + side pickers, stock rows with +/− , totals and history tabs */
+:root{
+  --bg:#eef3f1; --surface:#ffffff; --fg:#14211d; --muted:#5b6b66; --line:#d2dcd8;
+  --accent:#b45309; --accent-fg:#ffffff; --accent-soft:#fdecd2;
+  --minus:#b42318; --minus-soft:#fde4e1; --plus:#0e6b5c; --plus-soft:#d6ebe5;
+  --warn-soft:#fde7c7; --warn-fg:#7a4a00;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1513; --surface:#17211e; --fg:#e6eeeb; --muted:#97a8a2; --line:#2a3833;
+  --accent:#f59e0b; --accent-fg:#1f1300; --accent-soft:#3a2a12;
+  --minus:#ff8a7e; --minus-soft:#3d1a17; --plus:#4cc3a6; --plus-soft:#173a32;
+  --warn-soft:#4a3410; --warn-fg:#ffd79a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1513; --surface:#17211e; --fg:#e6eeeb; --muted:#97a8a2; --line:#2a3833;
+  --accent:#f59e0b; --accent-fg:#1f1300; --accent-soft:#3a2a12;
+  --minus:#ff8a7e; --minus-soft:#3d1a17; --plus:#4cc3a6; --plus-soft:#173a32;
+  --warn-soft:#4a3410; --warn-fg:#ffd79a; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 48px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font:700 1.8rem/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0}
+.who{font:500 .85rem var(--body);color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.tabs button{flex:1;font:600 .92rem var(--body);border:0;background:transparent;color:var(--muted);padding:9px 8px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+.banner{border-radius:10px;padding:10px 12px;font-size:.88rem;background:var(--warn-soft);color:var(--warn-fg)}
+.label{font:600 .95rem var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:700 1.15rem var(--display);min-height:44px;min-width:56px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;cursor:pointer;padding:4px 12px}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chips button.add{font:600 .95rem var(--body);color:var(--accent);border-style:dashed}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{font:700 1.05rem var(--display);text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:9px 6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg small{font:500 .8rem var(--body);opacity:.8;margin-left:4px;text-transform:none;letter-spacing:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.med{font:700 1.3rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.med .let{font:600 .8rem var(--body);color:var(--muted);margin-left:6px;vertical-align:middle}
+.ctl{display:flex;align-items:center;gap:6px}
+.ctl button.m,.ctl button.p{width:44px;height:44px;border-radius:10px;border:0;font:700 1.5rem/1 var(--display);cursor:pointer}
+.ctl button.m{background:var(--minus-soft);color:var(--minus)}
+.ctl button.p{background:var(--plus-soft);color:var(--plus)}
+.ctl button.m:disabled{opacity:.35;cursor:not-allowed}
+.qty{min-width:58px;text-align:center;font:700 1.6rem/1 var(--display);font-variant-numeric:tabular-nums;background:none;border:1px solid transparent;color:var(--fg);border-radius:8px;padding:6px 4px;cursor:pointer}
+.qty.zero{color:var(--muted)}
+.edit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0 6px}
+input[type=number],input[type=text],input[type=search],select{font:600 1.15rem var(--display);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);min-width:0}
+.edit input{width:110px}
+.btn{font:600 .95rem var(--body);border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:9px 14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{background:transparent;color:var(--minus);border-color:var(--minus)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h3{font:700 1.05rem var(--display);text-transform:uppercase;letter-spacing:.05em;margin:0}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form label{display:flex;flex-direction:column;gap:4px;font:600 .8rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.form .full{grid-column:1/-1}
+.empty{padding:18px 14px;color:var(--muted)}
+.sum{display:flex;justify-content:space-between;align-items:baseline;color:var(--muted);font-size:.9rem}
+.sum b{font:700 1.2rem var(--display);color:var(--fg)}
+.tot .row{grid-template-columns:minmax(0,1fr) auto}
+.tot .where{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.big{font:700 1.6rem/1 var(--display);font-variant-numeric:tabular-nums}
+.mov{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.mov:last-child{border-bottom:0}
+.d{font:700 1.3rem var(--display);min-width:48px;text-align:right;grid-row:span 2;align-self:center;font-variant-numeric:tabular-nums}
+.d.neg{color:var(--minus)} .d.pos{color:var(--plus)}
+.mov .t1{font:600 1.05rem var(--display)}
+.mov .t2{font-size:.82rem;color:var(--muted)}
+.status{font-size:.8rem;color:var(--muted)}
+.status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--plus);margin-right:5px;vertical-align:middle}
+.status.off .dot{background:var(--minus)}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.field-row{display:flex;gap:8px}
+.field-row input{flex:1;min-width:0;font-size:1.4rem}
+.tabs button{padding:9px 4px;font-size:.88rem}
+.hero{display:flex;align-items:center;gap:14px}
+.hero .L{font:700 3rem/1 var(--display);color:var(--accent);min-width:1.3em;text-align:center}
+.hero .t{font:700 1.5rem/1.1 var(--display)}
+.hero .s{font-size:.88rem;color:var(--muted)}
+.grand{display:flex;justify-content:space-between;align-items:baseline;background:var(--accent);color:var(--accent-fg);border-radius:12px;padding:12px 14px;font:600 1rem var(--body)}
+.grand b{font:700 2rem/1 var(--display)}
+.combo .row{grid-template-columns:minmax(0,1fr) auto}
+.combo .row.cur{background:var(--accent-soft)}
+.pills{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:600 .85rem var(--body);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
+.big .ft{display:block;font:500 .78rem var(--body);color:var(--muted);text-align:right;margin-top:2px}
+.grand small{font:500 .85rem var(--body);opacity:.85}
+.tot .row.st-zero{background:var(--minus-soft);box-shadow:inset 4px 0 0 var(--minus)}
+.tot .row.st-zero .big,.tot .row.st-zero .med{color:var(--minus)}
+.tot .row.st-low{background:var(--warn-soft);box-shadow:inset 4px 0 0 #e0a800}
+.tot .row.st-low .big{color:var(--warn-fg)}
+.legend-row{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.legend-row span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend-row .lz::before{background:var(--minus)} .legend-row .ll::before{background:#e0a800}
+.dhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 14px;background:var(--accent-soft);font:700 .85rem var(--display);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+.dfoot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 14px;border-bottom:6px solid var(--bg);font:600 .9rem var(--body);background:var(--surface)}
+.dfoot b{font:700 1.15rem var(--display)}
+.dfoot.st-zero{color:var(--minus)} .dfoot.st-low{color:var(--warn-fg)}
+.dhead b{font-size:1rem}
+.dhead.st-zero{background:var(--minus-soft);color:var(--minus)} .dhead.st-low{background:var(--warn-soft);color:var(--warn-fg)}
+
+.tbadge{display:inline-block;margin-left:8px;font:600 .72rem var(--body);padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:var(--fg);vertical-align:middle}
+.med .pz{display:block;font:500 .78rem var(--body);color:var(--muted);margin-top:2px}
+.tbadge.codo{background:var(--accent);color:var(--accent-fg)}
+.polytag{font-weight:600;color:var(--accent)}
+.tabs button{font-size:.82rem;padding:9px 2px}
+textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);width:100%;min-width:0;resize:vertical}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+.chk input{margin-top:3px;width:18px;height:18px}
+.imp td,.imp th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.imp{width:100%;border-collapse:collapse;font-size:.92rem}
+.imp .up{color:var(--plus);font-weight:600} .imp .dn{color:var(--minus);font-weight:600}
+.err{color:var(--minus);font-size:.9rem;margin:0}
+.tabs button{font-size:.78rem;padding:9px 1px}
+.brow{display:flex;gap:8px} .brow input{flex:1;min-width:0;font-size:1.3rem}
+.bhero{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bhero .t{font:700 1.6rem/1.1 var(--display)}
+.bhero .n{font:700 1.8rem/1 var(--display);color:var(--accent);text-align:right}
+.bhero .n small{display:block;font:500 .8rem var(--body);color:var(--muted)}
+.bloc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.bloc b{font:700 1.15rem var(--display)} .bloc span{font-size:.85rem;color:var(--muted)}
+.bloc button{all:unset;cursor:pointer;font:600 1rem var(--body);color:var(--accent);text-decoration:underline}
+.card.st-zero{border-color:var(--minus);background:var(--minus-soft)} .card.st-low{border-color:#e0a800;background:var(--warn-soft)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#print-view{position:fixed;inset:0;z-index:100;overflow:auto;background:#fff;color:#000;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 40px max(12px,env(safe-area-inset-left,0px))}
+#print-view[hidden]{display:none!important}
+.pv-bar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;background:#fff;padding:6px 0 8px;border-bottom:1px solid #ccc;z-index:2}
+.pv-bar .btn{text-decoration:none;text-align:center}
+.pv-note{font-size:.85rem;color:#444;margin:8px 0}
+#print-area{font:11px/1.3 "Inter",Arial,sans-serif;color:#000;max-width:780px;margin:0 auto}
+#print-area h1{font:700 20px "Barlow Condensed",Arial Narrow,sans-serif;margin:12px 0 0;text-transform:uppercase}
+#print-area .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;border-bottom:2px solid #000;padding-bottom:4px;margin:2px 0 8px}
+#print-area .resumen{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px}
+#print-area h2{font:700 14px "Barlow Condensed",Arial Narrow,sans-serif;text-transform:uppercase;margin:12px 0 4px;padding:3px 6px;background:#e9e9e9;border-left:4px solid #000}
+#print-area table{width:100%;border-collapse:collapse;margin-bottom:6px}
+#print-area th{font-size:9px;text-transform:uppercase;text-align:left;border-bottom:1.5px solid #000;padding:3px 4px}
+#print-area td{border-bottom:.5px solid #aaa;padding:3px 4px;vertical-align:top}
+#print-area td.n,#print-area th.n{text-align:right;white-space:nowrap}
+#print-area tr.z td{font-weight:700}
+#print-area tfoot td{font-weight:700;border-top:1.5px solid #000;border-bottom:none}
+#print-area .chk{width:44px;border-left:.5px solid #aaa}
+#print-area .pie{margin-top:10px;font-size:9px;color:#444}
+#print-area .traila{border-top:3px dashed #bbb;margin-top:14px}
+#print-area .traila:first-child{border-top:none;margin-top:0}
+@media print{
+  @page{size:letter;margin:12mm}
+  body.printing > *:not(#print-view){display:none!important}
+  body.printing #print-view{position:static;padding:0;overflow:visible} body.printing .pv-bar, body.printing .pv-note{display:none!important}
+  body.printing #print-area .traila{border-top:none;margin-top:0}
+  body.printing{background:#fff!important;color:#000!important}
+  body.printing #print-area{display:block!important;font:10.5pt/1.3 "Inter",Arial,sans-serif;color:#000}
+  #print-area h1{font:700 18pt "Barlow Condensed",Arial Narrow,sans-serif;margin:0;text-transform:uppercase;letter-spacing:.02em}
+  #print-area .meta{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:4px;margin:2px 0 8px;font-size:9.5pt}
+  #print-area .resumen{display:flex;gap:18px;margin:0 0 10px;font-size:10.5pt}
+  #print-area .resumen b{font-size:13pt}
+  #print-area h2{font:700 12.5pt "Barlow Condensed",Arial Narrow,sans-serif;text-transform:uppercase;margin:12px 0 4px;padding:3px 6px;background:#e9e9e9;border-left:4px solid #000;break-after:avoid}
+  #print-area table{width:100%;border-collapse:collapse;margin-bottom:6px}
+  #print-area th{font-size:8.5pt;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1.5px solid #000;padding:3px 5px}
+  #print-area td{border-bottom:.5px solid #999;padding:3px 5px;vertical-align:top}
+  #print-area td.n,#print-area th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #print-area tr{break-inside:avoid}
+  #print-area tr.z td{color:#000;font-weight:700} #print-area tr.z td.n:first-of-type{text-decoration:line-through}
+  #print-area tfoot td{font-weight:700;border-top:1.5px solid #000;border-bottom:none}
+  #print-area .traila{break-inside:auto} #print-area .traila + .traila{break-before:page}
+  #print-area .chk{width:16mm;border-left:.5px solid #999}
+  #print-area .pie{margin-top:10px;font-size:8.5pt;color:#444}
+}
+.langbtn{font-weight:700;margin-left:auto}
+header .who{white-space:nowrap}
+html.solo #bres button[data-t]{pointer-events:none;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Material · Consulta</h1>
+    <button class="who" id="who" type="button">Usuario: —</button>
+  </header>
+  <div class="status" id="status"><span class="dot"></span>Conectando…</div>
+  <div class="banner" id="banner" hidden></div>
+
+  <form class="card" id="name-card" hidden>
+    <h3>¿Quién está usando la app?</h3>
+    <p class="note">Su nombre aparece en el historial junto a cada cambio.</p>
+    <input type="text" id="name-input" placeholder="Su nombre" autocomplete="name" maxlength="30">
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-trailer" role="tab" aria-selected="true">Trailas</button>
+    <button id="tab-buscar" role="tab" aria-selected="false">Buscar</button>
+    <button id="tab-totales" role="tab" aria-selected="false">Totales</button>
+    <button id="tab-importar" role="tab" aria-selected="false">Importar</button>
+    <button id="tab-historial" role="tab" aria-selected="false">Historial</button>
+  </div>
+
+  <main id="view-trailer" style="display:flex;flex-direction:column;gap:14px">
+    <section>
+      <p class="label">Traila</p>
+      <div class="chips" id="trailers"></div>
+    </section>
+    <div class="sum" id="sum"></div>
+    <div class="list" id="items"><div class="empty">Cargando…</div></div>
+    <form class="card" id="add-form">
+      <h3>Agregar material</h3>
+      <div class="form">
+        <label>Pipa<select id="add-pipa"></select></label>
+        <label>Espesor<select id="add-esp"></select></label>
+        <label>Tipo<select id="add-tipo"><option value="Recta">Recto</option><option value="Poly">Material Poly</option><option value="90°">Codo 90° / 45°</option><option value="90P">Codo 90° / 45° (poly)</option><option value="45°">Codo 45° puro</option><option value="45P">Codo 45° puro (poly)</option></select></label>
+        <label id="add-qty-l">Pies<input type="number" id="add-qty" inputmode="decimal" min="0" step="0.5" value="3"></label>
+      </div>
+      <button class="btn" type="submit">Agregar a la traila</button>
+      <p class="note" id="add-msg"></p>
+    </form>
+    <div class="card" id="seed-card" hidden>
+      <h3>Inventario vacío</h3>
+      <p class="note">Puede cargar lo que está en las hojas (trailas 1, 2, 4, 16, 21, 61, 68 y lo anotado en 57, 23 y 63).</p>
+      <button class="btn" id="seed-btn" type="button">Cargar inventario de las hojas</button>
+    </div>
+  </main>
+
+  <main id="view-buscar" hidden style="flex-direction:column;gap:12px">
+    <form id="b-form" class="brow">
+      <input type="search" id="bq" placeholder="Ej. 2x2, 3x2 poly, poly o codos" aria-label="Medida a buscar" autocomplete="off">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <div id="bres" style="display:flex;flex-direction:column;gap:12px"></div>
+  </main>
+
+  <main id="view-totales" hidden style="flex-direction:column;gap:12px">
+    <input type="search" id="q" placeholder="Buscar medida, ej. 2x1 1/2" aria-label="Buscar medida" autocomplete="off">
+    <div class="sum" id="tot-sum"></div>
+    <div class="legend-row"><span class="lz">Agotado (0)</span><span class="ll">Quedan 30 pies o menos (5 codos 90° o menos)</span></div>
+    <div class="card" style="gap:8px">
+      <h3>Reporte</h3>
+      <p class="label" style="margin:4px 0 0">Imprimir o guardar PDF</p>
+      <div class="seg2">
+        <button class="btn" id="pr-medida" type="button">🖨 Por medida</button>
+        <button class="btn" id="pr-traila" type="button">🖨 Por traila</button>
+      </div>
+      <p class="label" style="margin:8px 0 0">Enviar como texto</p>
+      <div class="seg2">
+        <button class="btn ghost" id="rep-medida" type="button">Por medida</button>
+        <button class="btn ghost" id="rep-traila" type="button">Por traila</button>
+      </div>
+      <p class="note" id="rep-msg">Imprimir abre las hojas para imprimir o guardar en PDF (en iPhone: Compartir → Guardar en Archivos). Si hay algo escrito en el buscador, el reporte solo incluye esas medidas.</p>
+    </div>
+    <div class="list tot" id="totales"></div>
+  </main>
+
+  <main id="view-importar" hidden style="flex-direction:column;gap:12px">
+    <div class="card">
+      <h3>Importar una hoja</h3>
+      <p class="note">1. Toque <b>Copiar mensaje para Claude</b>. 2. En Claude, pegue el mensaje y adjunte la foto de la hoja. 3. Copie la respuesta de Claude y péguela aquí abajo.</p>
+      <button class="btn ghost" id="imp-prompt" type="button">Copiar mensaje para Claude</button>
+      <textarea id="imp-text" rows="9" placeholder="TRAILA 61&#10;16 x 4 = 24&#10;POLY&#10;10 x 2 = 5.5&#10;CODOS 90&#10;3 x 2 = 3&#10;CODOS 45&#10;3 x 2 = 2" aria-label="Texto de la hoja"></textarea>
+      <label class="chk"><input type="checkbox" id="imp-zero" checked> Poner en 0 lo que esa traila tenga y no aparezca en la hoja</label>
+      <button class="btn" id="imp-check" type="button">Revisar cambios</button>
+    </div>
+    <div id="imp-res" style="display:flex;flex-direction:column;gap:12px"></div>
+  </main>
+
+  <main id="view-historial" hidden style="flex-direction:column;gap:12px">
+    <p class="note">Últimos movimientos de todo el equipo.</p>
+    <div class="list" id="movs"></div>
+  </main>
+</div>
+
+<div id="print-view" hidden>
+  <div class="pv-bar">
+    <button class="btn ghost" id="pv-close" type="button">✕ Cerrar</button>
+    <button class="btn" id="pv-pdf" type="button">📄 Compartir PDF</button>
+    <button class="btn ghost" id="pv-print" type="button">🖨 Imprimir</button>
+  </div>
+  <p class="pv-note" id="pv-note"></p>
+  <div id="print-area"></div>
+</div>
+<script>window.UPDS = [{ id: "trailas-61-68", rows: [["61", "Recta", "16", "4", 24], ["61", "Recta", "9", "3 1/2", 21], ["61", "Recta", "9", "4", 9], ["61", "Recta", "10", "4", 9], ["61", "Recta", "10", "3 1/2", 81], ["61", "Recta", "11", "3 1/2", 96], ["61", "Recta", "10", "1", 36], ["61", "Recta", "16", "2", 9], ["61", "Recta", "12", "1 1/2", 3], ["61", "Recta", "8", "1 1/2", 17.5], ["61", "Recta", "9", "2", 6], ["61", "Recta", "11", "1 1/2", 4.5], ["61", "Recta", "5", "1", 9], ["61", "Recta", "5", "1 1/2", 3], ["61", "Recta", "1 1/2", "2 1/2", 6], ["61", "Recta", "5", "2", 3], ["61", "Recta", "1 1/2", "1 1/2", 10.5], ["61", "Recta", "1 1/2", "2", 3], ["61", "Recta", "2", "1 1/2", 1.5], ["61", "Recta", "3", "3 1/2", 12], ["61", "Recta", "8", "4", 14], ["61", "Recta", "8", "2", 4], ["61", "Poly", "10", "2", 5.5], ["61", "Poly", "9", "1 1/2", 3], ["61", "Poly", "4", "1 1/2", 7.5], ["61", "Poly", "16", "1", 1.5], ["61", "Poly", "3", "1 1/2", 7.5], ["61", "Poly", "7", "2", 6], ["61", "Poly", "6", "3 1/2", 1.5], ["61", "Poly", "4", "3 1/2", 15], ["61", "Poly", "8", "1", 12], ["61", "Poly", "6", "2", 10.5], ["61", "Poly", "2", "1 1/2", 1.5], ["61", "Poly", "12", "1 1/2", 5], ["61", "90°", "3", "2", 4], ["61", "90°", "3", "1 1/2", 2.5], ["61", "90°", "3", "3 1/2", 1], ["61", "90°", "9", "2", 1], ["61", "90°", "6", "2", 0.5], ["61", "90°", "1 1/2", "3", 4], ["68", "Recta", "4", "3 1/2", 86], ["68", "Recta", "4", "2", 10], ["68", "Recta", "8", "4", 12], ["68", "Recta", "12", "2", 2], ["68", "Recta", "7", "3", 93], ["68", "Recta", "7", "2", 138], ["68", "Recta", "12", "1", 18], ["68", "Recta", "5", "3", 9], ["68", "Recta", "5", "2", 33], ["68", "Recta", "5", "1", 72], ["68", "Recta", "10", "1", 18], ["68", "Recta", "7", "1 1/2", 56], ["68", "Recta", "10", "3 1/2", 12], ["68", "Recta", "15", "1", 60], ["68", "Recta", "15", "4", 9], ["68", "Recta", "15", "3", 3], ["68", "Recta", "16", "3", 45], ["68", "Recta", "6", "4", 48], ["68", "Recta", "5", "3 1/2", 48], ["68", "Recta", "9", "3 1/2", 30], ["68", "Poly", "12", "2", 2], ["68", "Poly", "3", "2", 15], ["68", "Poly", "6", "2", 1.5], ["68", "Poly", "3", "3 1/2", 9], ["68", "Poly", "1", "1 1/2", 4]] }]; window.SEED = [["1", "Recta", "1 1/2", "4", 212], ["1", "Recta", "1 1/2", "3", 11], ["1", "Recta", "1", "3 1/2", 180], ["1", "Recta", "2 1/2", "1 1/2", 366], ["1", "Recta", "3/4", "3", 12], ["1", "Recta", "1/2", "3", 18], ["1", "Recta", "1/2", "2 1/2", 80], ["1", "Recta", "1/2", "1 1/2", 55], ["1", "Recta", "1", "4", 100], ["1", "Recta", "2", "1 1/2", 335], ["1", "Recta", "2", "2 1/2", 9], ["1", "Recta", "2", "3", 33], ["1", "Recta", "2", "3 1/2", 32], ["1", "Recta", "2", "1", 54], ["1", "Recta", "1", "1", 0], ["1", "Recta", "1", "3", 6], ["1", "Recta", "1", "2", 4], ["1", "Recta", "1/2", "2", 8], ["1", "Recta", "3", "4", 0], ["1", "Recta", "2", "4", 18], ["2", "Poly", "5", "3", 108.5], ["2", "Poly", "4", "1", 55], ["2", "Poly", "4", "3", 39], ["2", "Poly", "7", "3", 70], ["2", "Poly", "3", "1 1/2", 402], ["2", "Poly", "8", "2", 4.5], ["2", "Poly", "4", "2", 80], ["2", "Poly", "4", "1 1/2", 187.5], ["2", "Poly", "20", "1 1/2", 6], ["2", "Poly", "8", "1 1/2", 30], ["2", "Poly", "7", "4", 30], ["2", "Poly", "10", "3 1/2", 6], ["2", "Poly", "1 1/2", "2", 33], ["2", "Poly", "2", "3 1/2", 89], ["2", "Poly", "3", "3", 283], ["2", "Poly", "10", "4", 9], ["2", "Poly", "4", "3 1/2", 32], ["2", "Poly", "6", "3 1/2", 24], ["2", "Poly", "8", "4", 43], ["2", "Poly", "1 1/2", "4", 87], ["2", "Poly", "14", "3 1/2", 36], ["2", "Poly", "12", "4", 3], ["2", "Poly", "3/4", "3", 1.5], ["2", "Poly", "6", "2", 6], ["2", "Poly", "1 1/2", "3", 4.5], ["2", "Poly", "3 1/2", "2", 2], ["2", "Poly", "2", "2 1/2", 2], ["2", "Poly", "1", "3", 9], ["2", "Poly", "1", "1 1/2", 3], ["4", "Recta", "10", "4", 0], ["4", "Recta", "11", "2", 33], ["4", "Recta", "10", "2 1/2", 0], ["4", "Recta", "10", "3 1/2", 3], ["4", "Recta", "10", "1 1/2", 40], ["4", "Recta", "12", "3", 206], ["4", "Recta", "11", "3", 13], ["4", "Recta", "15", "3", 103], ["4", "Recta", "9", "2", 0], ["4", "Recta", "9", "3", 0], ["4", "Recta", "8", "3 1/2", 6], ["4", "Recta", "8", "4", 1.5], ["4", "Recta", "8", "2 1/2", 15.5], ["4", "Recta", "5", "2 1/2", 14], ["4", "Recta", "9", "2 1/2", 9], ["4", "Recta", "5", "3", 15], ["4", "Recta", "2", "4", 72], ["4", "Recta", "2", "3", 6], ["4", "Recta", "8", "2", 5], ["4", "Recta", "8", "3", 1.5], ["4", "90°", "10", "2 1/2", 10], ["16", "Recta", "6", "3", 190], ["16", "Recta", "6", "2 1/2", 3], ["16", "Recta", "7", "2", 591], ["16", "Recta", "7", "3", 23], ["16", "Recta", "7", "2 1/2", 12], ["16", "Recta", "6", "3 1/2", 6], ["16", "Recta", "6", "1 1/2", 0], ["16", "Recta", "6", "4", 15], ["16", "Recta", "6", "2", 21], ["16", "Recta", "3 1/2", "1 1/2", 6], ["16", "Recta", "3", "4", 0], ["16", "Recta", "4", "3 1/2", 3], ["16", "Recta", "4", "4", 0], ["16", "Recta", "3", "1 1/2", 3], ["16", "Recta", "11", "2", 441], ["16", "Recta", "11", "3", 18], ["16", "Recta", "4 1/2", "1 1/2", 38], ["16", "Recta", "4", "2", 0], ["16", "Recta", "3/4", "3", 54], ["16", "Recta", "4", "1 1/2", 12], ["21", "Recta", "1", "1 1/2", 2981], ["21", "Recta", "1/2", "4", 336], ["21", "Recta", "1/2", "2", 99], ["21", "Recta", "2", "1 1/2", 100], ["21", "Recta", "2", "1", 68], ["21", "Recta", "2", "3", 6], ["21", "Recta", "1", "2 1/2", 189], ["21", "Recta", "1", "2", 297], ["21", "Recta", "2", "2", 0], ["21", "Recta", "1", "3", 437], ["21", "Recta", "1", "4", 320], ["57", "Recta", "3/4", "3", 208], ["57", "Recta", "2", "1 1/2", 180], ["57", "Recta", "2", "1", 21], ["57", "Recta", "1", "1", 8], ["57", "Recta", "1", "2", 24], ["57", "Recta", "1/2", "2", 6], ["57", "Recta", "3/4", "1 1/2", 58], ["57", "Recta", "3/4", "2", 168], ["57", "Recta", "3/4", "2 1/2", 20], ["57", "Recta", "10", "2 1/2", 4], ["23", "Recta", "12", "3", 16], ["57", "Recta", "10", "3", 4], ["61", "Recta", "8", "4", 0], ["57", "Recta", "8", "2", 205], ["57", "Recta", "6", "3", 40], ["57", "Recta", "6", "1 1/2", 168], ["23", "Recta", "4", "4", 15], ["57", "Recta", "4", "3", 24], ["57", "Recta", "4", "2", 4], ["57", "Recta", "4", "2 1/2", 8], ["57", "Recta", "1", "1 1/2", 178], ["57", "Recta", "1 1/2", "1 1/2", 12], ["63", "Recta", "1", "2 1/2", 168], ["57", "Recta", "1", "2 1/2", 4]];</script>
+<script src="../inventario/firebase-config.js"></script>
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+// ---------------- idioma / language ----------------
+const LANG = ls.get('mat-lang', 'es');
+const EN_RULES = [
+  [/^Material · Consulta$/g, 'Material · View only'],
+  [/Todos los codos 45° poly/g, 'All poly 45° elbows'], [/Todos los codos 90° poly/g, 'All poly 90° elbows'], [/Todos los codos poly/g, 'All poly elbows'], [/Todos los codos 45°/g, 'All 45° elbows'], [/Todos los codos 90°/g, 'All 90° elbows'], [/Todos los codos/g, 'All elbows'],
+  // frases completas / full sentences
+  [/¿Quién está usando la app\?/g, 'Who is using the app?'],
+  [/Su nombre aparece en el historial junto a cada cambio\./g, 'Your name appears in the history next to each change.'],
+  [/^Su nombre$/g, 'Your name'],
+  [/No se pudo conectar con la base de datos\. Revise su internet y vuelva a abrir la app\./g, 'Could not connect to the database. Check your internet and reopen the app.'],
+  [/Modo prueba: los cambios se guardan solo en este teléfono\./g, 'Test mode: changes are saved on this phone only.'],
+  [/No se guardó el último cambio \((.*?)\)\. Revise la conexión y vuelva a intentarlo\./g, 'The last change was not saved ($1). Check the connection and try again.'],
+  [/Conectado · datos compartidos/g, 'Connected · shared data'],
+  [/Conectando…/g, 'Connecting…'],
+  [/Solo en este teléfono/g, 'This phone only'],
+  [/Sin conexión · los cambios se envían al volver la señal/g, 'Offline · changes will sync when signal returns'],
+  [/Enviando cambios…/g, 'Sending changes…'],
+  [/Tardando en cargar… revise su internet/g, 'Taking long to load… check your internet'],
+  [/Cargando…/g, 'Loading…'],
+  [/Inventario vacío/g, 'Empty inventory'],
+  [/Puede cargar lo que está en las hojas \(trailas (.*?) y lo anotado en (.*?)\)\./g, 'You can load what is on the sheets (trailers $1 and the notes for $2).'],
+  [/Cargar inventario de las hojas/g, 'Load inventory from the sheets'],
+  [/Todavía no hay trailas\. Agregue una con “\+ Traila”\./g, 'No trailers yet. Add one with “+ Trailer”.'],
+  [/Primero agregue una traila con “\+ Traila”\./g, 'First add a trailer with “+ Trailer”.'],
+  [/No hay material en esta traila\. Agréguelo abajo\./g, 'No material in this trailer. Add it below.'],
+  [/^Cantidades en pies:.*$/g, 'Amounts in feet: each piece is 3 ft and a half piece is 1.5. The − and + buttons subtract or add one piece (3 ft); for elbows, one full 90°. Tap the number for a half piece, half a 90° (one 45°), or to type the count.'],
+  [/Toque otra vez para quitar/g, 'Tap again to remove'],
+  [/^(?:Agregados|Sumados) (.+?) de (.+?) a la traila (.+)\.$/g, 'Added $1 of $2 to trailer $3.'],
+  [/Escriba una cantidad válida\./g, 'Enter a valid amount.'],
+  [/Agregar material/g, 'Add material'],
+  [/Agregar a la traila/g, 'Add to trailer'],
+  [/Codos 90° \(0\.5 = un 45°\)/g, '90° elbows (0.5 = one 45°)'],
+  [/Codo 90° \/ 45°/g, '90° / 45° elbow'],
+  [/Material Poly/g, 'Poly material'],
+  [/Ej\. 2x2, 3x2 poly, poly o codos/g, 'E.g. 2x2, 3x2 poly, poly or elbows'],
+  [/Escriba una medida \(pipa x espesor\), por ejemplo 2x2, para ver en qué trailas está y cuánto hay\. Escriba solo la pipa, por ejemplo 2, para ver todos sus espesores\. Escriba /g, 'Type a size (pipe x thickness), e.g. 2x2, to see which trailers have it and how much. Type just the pipe, e.g. 2, to see all its thicknesses. Type '],
+  [/ para ver todo el poly, /g, ' to see all poly, '],
+  [/ para una medida de poly, o /g, ' for one poly size, or '],
+  [/ para ver todos los codos\./g, ' to see all elbows.'],
+  [/No entendí la medida\. Escríbala como 2x2, 1x1 1\/2 o solo 2\./g, 'I did not understand the size. Type it like 2x2, 1x1 1/2 or just 2.'],
+  [/No hay material poly en ninguna traila\./g, 'There is no poly material in any trailer.'],
+  [/No hay codos en ninguna traila\./g, 'There are no elbows in any trailer.'],
+  [/No hay (.+?) en ninguna traila\./g, 'There is no $1 in any trailer.'],
+  [/Todo el poly/g, 'All poly'],
+  [/Todos los codos 90°/g, 'All 90° elbows'],
+  [/Pipa (\S+?)" · todos los espesores/g, 'Pipe $1" · all thicknesses'],
+  [/Buscar medida, ej\. 2x1 1\/2/g, 'Search size, e.g. 2x1 1/2'],
+  [/Medida a buscar/g, 'Size to search'],
+  [/Agotado \(0\)/g, 'Out of stock (0)'],
+  [/Quedan 30 pies o menos \(5 codos 90° o menos\)/g, '30 ft or less left (5 or fewer 90° elbows)'],
+  [/Imprimir o guardar PDF/g, 'Print or save PDF'],
+  [/Enviar como texto/g, 'Send as text'],
+  [/Imprimir abre las hojas para imprimir o guardar en PDF \(en iPhone: Compartir → Guardar en Archivos\)\. Si hay algo escrito en el buscador, el reporte solo incluye esas medidas\./g, 'Print opens the sheets to print or save as PDF (on iPhone: Share → Save to Files). If something is typed in the search box, the report only includes those sizes.'],
+  [/Reporte listo ✓/g, 'Report ready ✓'],
+  [/Reporte copiado ✓ — péguelo en WhatsApp o en el correo\./g, 'Report copied ✓ — paste it in WhatsApp or email.'],
+  [/Importar una hoja/g, 'Import a sheet'],
+  [/^1\. Toque $/g, '1. Tap '],
+  [/Copiar mensaje para Claude/g, 'Copy message for Claude'],
+  [/^\. 2\. En Claude, pegue el mensaje y adjunte la foto de la hoja\. 3\. Copie la respuesta de Claude y péguela aquí abajo\.$/g, '. 2. In Claude, paste the message and attach the photo of the sheet. 3. Copy Claude’s reply and paste it below.'],
+  [/Copiado ✓ — péguelo en Claude con la foto/g, 'Copied ✓ — paste it in Claude with the photo'],
+  [/Seleccione y copie el texto de abajo/g, 'Select and copy the text below'],
+  [/Poner en 0 lo que esa traila tenga y no aparezca en la hoja/g, 'Set to 0 anything in that trailer that is not on the sheet'],
+  [/Texto de la hoja/g, 'Sheet text'],
+  [/Revisar cambios/g, 'Review changes'],
+  [/Revise \(se marcaron con \?\): /g, 'Check (marked with ?): '],
+  [/Aplicar (\d+) cambios/g, 'Apply $1 changes'],
+  [/Aplicar cambios/g, 'Apply changes'],
+  [/Aplicando…/g, 'Applying…'],
+  [/No hay cambios: el inventario ya tiene esos números\./g, 'No changes: the inventory already has those numbers.'],
+  [/Listo ✓/g, 'Done ✓'],
+  [/Se actualizaron (\d+) medidas en las trailas (.+)\./g, 'Updated $1 sizes in trailers $2.'],
+  [/Línea (\d+): no entendí “(.*?)”/g, 'Line $1: could not read “$2”'],
+  [/Línea (\d+): falta “TRAILA número” antes de las medidas/g, 'Line $1: missing “TRAILER number” before the sizes'],
+  [/Línea (\d+): números inválidos en “(.*?)”/g, 'Line $1: invalid numbers in “$2”'],
+  [/Pegue primero el texto de la hoja\./g, 'Paste the sheet text first.'],
+  [/Últimos movimientos de todo el equipo\./g, 'Latest changes by the whole team.'],
+  [/Todavía no hay movimientos\./g, 'No changes yet.'],
+  [/Todavía no hay inventario\./g, 'No inventory yet.'],
+  [/No hay ninguna medida que coincida\./g, 'No size matches.'],
+  [/Carga inicial de las hojas/g, 'Initial load from the sheets'],
+  [/Hojas agregadas: trailas (.+)/g, 'Sheets added: trailers $1'],
+  [/Hoja importada: trailas (.+?) \((\d*) cambios\)/g, 'Sheet imported: trailers $1 ($2 changes)'],
+  [/Traila (.+?) marcada toda como \(poly\)/g, 'Trailer $1 set to all (poly)'],
+  [/hace un momento/g, 'just now'],
+  [/hace (\d+) min/g, '$1 min ago'],
+  [/hace (\d+) h/g, '$1 h ago'],
+  [/Revise las hojas y toque “Imprimir \/ PDF”\. En iPhone, para PDF: Compartir → Guardar en Archivos\./g, 'Check the sheets and tap “Print / PDF”. On iPhone, for PDF: Share → Save to Files.'],
+  [/En la app instalada el teléfono a veces no deja imprimir\. Si “Imprimir \/ PDF” no hace nada, toque “Abrir en Safari para imprimir”\./g, 'In the installed app the phone sometimes does not allow printing. If “Print / PDF” does nothing, tap “Open in Safari to print”.'],
+  [/Abrir en Safari para imprimir/g, 'Open in Safari to print'],
+  [/Toque “Compartir PDF”: se crea el PDF y se abre el menú del teléfono para imprimir, guardar o mandarlo por WhatsApp o correo\./g, 'Tap “Share PDF”: the PDF is created and the phone menu opens to print, save, or send it by WhatsApp or email.'],
+  [/📄 Compartir PDF/g, '📄 Share PDF'], [/🖨 Imprimir$/g, '🖨 Print'], [/Creando PDF…/g, 'Creating PDF…'], [/PDF listo/g, 'PDF ready'],
+  [/No se pudo crear el PDF\. Revise su internet y vuelva a intentarlo\./g, 'Could not create the PDF. Check your internet and try again.'],
+  [/^Tipo$/g, 'Type'],
+  [/Imprimir \/ PDF/g, 'Print / PDF'],
+  [/✕ Cerrar/g, '✕ Close'],
+  [/INVENTARIO DE MATERIAL/g, 'MATERIAL INVENTORY'],
+  [/POR MEDIDA/g, 'BY SIZE'], [/POR TRAILA/g, 'BY TRAILER'], [/^NORMAL$/g, 'STRAIGHT'],
+  [/\(½ = UN 45°\)/g, '(½ = ONE 45°)'], [/\(½ = un 45°\)/g, '(½ = one 45°)'], [/\(0\.5 = un 45°\)/g, '(0.5 = one 45°)'],
+  [/ · cada mitad es un 45°/g, ' · each half is a 45°'], [/^Recto$/g, 'Straight'], [/ · piezas$/g, ' · pieces'],
+  [/CODOS 45° PUROS POLY/g, 'POLY PURE 45° ELBOWS'], [/CODOS 45° PUROS/g, 'PURE 45° ELBOWS'], [/Codos 45° puros poly/gi, 'Poly pure 45° elbows'], [/Codos 45° puros/gi, 'Pure 45° elbows'],
+  [/Codo 45° puro \(poly\)/g, 'Pure 45° elbow (poly)'], [/Codo 45° puro poly/g, 'Poly pure 45° elbow'], [/Codo 45° puro/g, 'Pure 45° elbow'], [/codo 45° puro/g, 'pure 45° elbow'],
+  [/Codos 45° \(piezas\)/g, '45° elbows (pieces)'], [/piezas de 45°/g, '45° pieces'], [/codos? 45°/g, m => m.startsWith('codos') ? '45° elbows' : '45° elbow'],
+  [/CODOS 90° POLY \(½ = UN 45°\)/g, 'POLY 90° ELBOWS (½ = ONE 45°)'], [/CODOS 90° POLY \(½ = ONE 45°\)/g, 'POLY 90° ELBOWS (½ = ONE 45°)'],
+  [/Codos 90° poly \(½ = (?:un|one) 45°\)/gi, 'Poly 90° elbows (½ = one 45°)'], [/Codos 90° \(½ = (?:un|one) 45°\)/g, '90° elbows (½ = one 45°)'],
+  [/Codo 90° \/ 45° \(poly\)/g, '90° / 45° elbow (poly)'], [/Codo 90° \(poly\)/g, '90° elbow (poly)'], [/Codo 90° poly/g, 'Poly 90° elbow'], [/codos poly/g, 'poly elbows'],
+  [/CODOS 90/g, 'ELBOWS 90'], [/CODOS 45/g, 'ELBOWS 45'], [/\bCODOS\b/g, 'ELBOWS'], [/\bCodos\b/g, 'Elbows'],
+  [/^Restar$/g, 'Subtract'], [/^Sumar$/g, 'Add'], [/^Buscar medida$/g, 'Search size'],
+  [/Inventario de material — por medida/gi, 'Material inventory — by size'],
+  [/Inventario de material/gi, 'Material inventory'],
+  [/INVENTARIO DE MATERIAL/g, 'MATERIAL INVENTORY'],
+  [/ · Preparó: /g, ' · Prepared by: '],
+  [/Todas las medidas/g, 'All sizes'],
+  [/Filtro: /g, 'Filter: '],
+  [/Total material:/g, 'Total material:'],
+  [/Total traila:/g, 'Trailer total:'],
+  [/Total traila /g, 'Total trailer '],
+  [/Dónde \(traila: cantidad\)/g, 'Where (trailer: amount)'],
+  [/Codos 90° \(½ = un 45°\)/gi, '90° elbows (½ = one 45°)'],
+  [/CODOS 90° \(½ = UN 45°\)/g, '90° ELBOWS (½ = ONE 45°)'],
+  [/^Medidas en pies \(1 pieza = 3 ft; \.5 = media pieza\)\..*$/g, 'Sizes in feet (1 piece = 3 ft; .5 = half piece). 90° elbows: each half is a 45°. The “Count” column is for writing the count by hand when checking.'],
+  [/AGOTADO/g, 'OUT OF STOCK'],
+  [/Total normal/g, 'Total straight'],
+  [/Total poly/g, 'Total poly'],
+  [/− un 45° \(½\)/g, '− one 45° (½)'],
+  [/\+ un 45° \(½\)/g, '+ one 45° (½)'],
+  [/Guardar conteo/g, 'Save count'],
+  [/Pies contados/g, 'Feet counted'],
+  [/Cambiar cantidad/g, 'Change amount'],
+  [/(\d+) medidas encontradas/g, '$1 sizes found'],
+  [/en 1 traila/g, 'in 1 trailer'],
+  [/en (\d+) trailas/g, 'in $1 trailers'],
+  [/Sin material/g, 'No material'],
+  [/Por medida/g, 'By size'],
+  [/Por traila/g, 'By trailer'],
+  [/^Reporte$/g, 'Report'],
+  [/codos? 90°/g, m => m.startsWith('codos') ? '90° elbows' : '90° elbow'],
+  [/Codo 90°/g, '90° elbow'],
+  [/Codo 45°/g, '45° elbow'],
+  [/mitades \(45°\)/g, 'halves (45°)'],
+  [/mitad \(45°\)/g, 'half (45°)'],
+  // palabras sueltas / single words
+  [/^Usuario: /g, 'User: '],
+  [/^Guardar$/g, 'Save'], [/^Cancelar$/g, 'Cancel'], [/^Quitar$/g, 'Remove'], [/^Buscar$/g, 'Search'],
+  [/^Totales$/g, 'Totals'], [/^Importar$/g, 'Import'], [/^Historial$/g, 'History'],
+  [/^Pipa$/g, 'Pipe'], [/^Espesor$/g, 'Thickness'], [/^Tipo$/g, 'Type'], [/^Pies$/g, 'Feet'], [/^Codos$/g, 'Elbows'],
+  [/^Recto$/g, 'Straight'], [/^Medida$/g, 'Size'], [/^Cantidad$/g, 'Amount'], [/^Piezas$/g, 'Pieces'], [/^Mitades$/g, 'Halves'],
+  [/^Conteo$/g, 'Count'], [/^Antes$/g, 'Before'], [/^Ahora$/g, 'Now'], [/^Traila$/g, 'Trailer'],
+  [/^Quitado$/g, 'Removed'], [/^Nuevo$/g, 'New'], [/^Salida$/g, 'Out'], [/^Entrada$/g, 'In'],
+  [/\bConteo · /g, 'Count · '], [/\bQuitado · /g, 'Removed · '], [/\bNuevo · /g, 'New · '], [/\bSalida · /g, 'Out · '], [/\bEntrada · /g, 'In · '],
+  [/\bNúm\./g, 'No.'],
+  [/Trailas:/g, 'Trailers:'], [/Medidas:/g, 'Sizes:'], [/Codos:/g, 'Elbows:'],
+  [/\bTrailas\b/g, 'Trailers'], [/\btrailas\b/g, 'trailers'], [/\bTRAILA\b/g, 'TRAILER'], [/\bTraila\b/g, 'Trailer'], [/\btraila\b/g, 'trailer'],
+  [/\bmedidas\b/g, 'sizes'], [/\bmedida\b/g, 'size'], [/\bpiezas\b/g, 'pieces'], [/\bpieza\b/g, 'piece'], [/\bmitades\b/g, 'halves'],
+  [/\bcodos\b/g, 'elbows'], [/\bcodo\b/g, 'elbow'], [/\bpies\b/g, 'ft'], [/\bcambios\b/g, 'changes'],
+  [/^Normal$/g, 'Straight'], [/== NORMAL ==/g, '== STRAIGHT =='],
+];
+const tr = str => { if (LANG !== 'en' || !str) return str; let o = str; for (const [re, rep] of EN_RULES) o = o.replace(re, rep); return o; };
+const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION']);
+function trNode(root){
+  if (LANG !== 'en') return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) { if (n.parentNode && SKIP.has(n.parentNode.nodeName)) continue; const v = n.nodeValue; if (!/[a-záéíóúñ]/i.test(v)) continue; const t = tr(v); if (t !== v) n.nodeValue = t; }
+  (root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],option') : []).forEach(el => {
+    ['placeholder', 'aria-label'].forEach(a => { const v = el.getAttribute(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } });
+    if (el.nodeName === 'OPTION') { const t = tr(el.textContent); if (t !== el.textContent) el.textContent = t; }
+  });
+}
+if (LANG === 'en') {
+  document.documentElement.lang = 'en'; document.title = 'Material Inventory';
+  trNode(document.body);
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') { const n = m.target; const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; } else m.addedNodes.forEach(n => n.nodeType === 3 ? (n.nodeValue = tr(n.nodeValue)) : n.nodeType === 1 && trNode(n)); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+(() => {
+  const h = document.querySelector('header');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'who langbtn'; b.id = 'lang';
+  b.textContent = LANG === 'en' ? 'ES' : 'EN'; b.setAttribute('aria-label', LANG === 'en' ? 'Cambiar a español' : 'Switch to English');
+  b.onclick = () => { ls.set('mat-lang', LANG === 'en' ? 'es' : 'en'); location.reload(); };
+  h.insertBefore(b, h.querySelector('#who'));
+})();
+
+const PIPAS = ['1/2','3/4','1','1 1/4','1 1/2','2','2 1/2','3','3 1/2','4','4 1/2','5','6','7','8','9','10','11','12','14','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31','32','33','34','35','36'];
+const ESP = []; for (let h = 1; h <= 24; h++) ESP.push(h % 2 ? (h === 1 ? '1/2' : `${(h - 1) / 2} 1/2`) : String(h / 2));
+const num = s => String(s).split(' ').reduce((t, p) => t + (p.includes('/') ? p.split('/')[0] / p.split('/')[1] : +p), 0);
+const TIPOS = ['Recta', 'Poly', '90°', '90P', '45°', '45P'];
+const STEP = 3; // pies por tramo
+const LOW = 30; // pies: amarillo
+const fmt = n => (Math.round(n * 10) / 10).toLocaleString('es-US');
+const piezas = ft => { const h = Math.round(ft / 1.5); const w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 piezas' : `${w ? w : ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'pieza' : 'piezas'}`; };
+const isCodo = tp => tp === '90°' || tp === '45°' || tp === '90P' || tp === '45P';
+const is45 = tp => tp === '45°' || tp === '45P';
+const is90 = tp => tp === '90°' || tp === '90P';
+const isPolyT = tp => tp === 'Poly' || tp === '90P' || tp === '45P';
+const polyS = tp => isPolyT(tp) ? ' (poly)' : '';
+const TLABEL = { 'Recta': 'Recto', 'Poly': 'Poly', '90°': 'Codo 90°', '90P': 'Codo 90° (poly)', '45°': 'Codo 45° puro', '45P': 'Codo 45° puro (poly)' };
+const codos = n => { const h = Math.round(n * 2), w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 codos' : `${w || ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'codo' : 'codos'} 90°`; };
+const mitades = n => { const h = Math.round(n * 2); return `${h} ${h === 1 ? 'mitad' : 'mitades'} (45°)`; };
+const c45 = n => `${fmt(n)} ${n === 1 ? 'codo' : 'codos'} 45°`;
+const cant = (tp, n) => is45(tp) ? c45(n) : isCodo(tp) ? codos(n) : `${fmt(n)} pies`;
+const sub = (tp, n) => is45(tp) ? 'piezas de 45°' : isCodo(tp) ? mitades(n) : 'pies · ' + piezas(n);
+const codoSum = list => { const a = list.filter(i => is90(i.tipo)).reduce((s, i) => s + (i.qty || 0), 0), b = list.filter(i => is45(i.tipo)).reduce((s, i) => s + (i.qty || 0), 0); return [a ? codos(a) : '', b ? c45(b) : ''].filter(Boolean).join(' · '); };
+const stepOf = tp => isCodo(tp) ? 1 : STEP;
+const docId = (t, tp, p, e) => `${t}_${tp}_${p}x${e}`.replace(/\//g, '-').replace(/ /g, '_').replace('°', 'g');
+const medida = it => `${it.pipa} x ${it.esp}`;
+const POLY_T = ['2', '61', '68'];
+const normTipo = (t, tp) => !POLY_T.includes(String(t)) ? tp : tp === 'Recta' ? 'Poly' : tp === '90°' ? '90P' : tp === '45°' ? '45P' : tp;
+const mergeRows = rows => { const m = new Map(); rows.forEach(([t, tp, p, e, q]) => { tp = normTipo(t, tp); const k = docId(t, tp, p, e); const o = m.get(k) || [t, tp, p, e, 0]; o[4] += q; m.set(k, o); }); return [...m.values()]; };
+const KEY = 'mat-';
+
+// ---------------- data layer ----------------
+let store;
+const cfg = window.FIREBASE_CONFIG;
+if (cfg && cfg.projectId) {
+  try {
+    const V = '10.12.2';
+    const A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+    const app = A.initializeApp(cfg);
+    let db;
+    try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+    catch (e) { db = F.getFirestore(app); }
+    const items = F.collection(db, 'inventario', 'material', 'items');
+    const movs = F.collection(db, 'inventario', 'material', 'movs');
+    const meta = F.doc(db, 'inventario', 'material');
+    store = {
+      mode: 'firebase',
+      onMeta(cb){ return F.onSnapshot(meta, { includeMetadataChanges: true }, d => { if (!d.metadata.fromCache) cb(d.exists() ? d.data() : {}); }, () => {}); },
+      metaSet(b, key){ b.set(meta, { [key]: F.serverTimestamp() }, { merge: true }); },
+      onItems(cb, onErr){ return F.onSnapshot(items, { includeMetadataChanges: true }, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })), s.metadata), onErr); },
+      onMovs(cb, onErr){ return F.onSnapshot(F.query(movs, F.orderBy('t', 'desc'), F.limit(200)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), onErr); },
+      write(changes, mov){
+        const b = F.writeBatch(db);
+        for (const c of changes) {
+          const ref = F.doc(items, c.id);
+          const base = { trailer: c.trailer, tipo: c.tipo, pipa: c.pipa, esp: c.esp, t: F.serverTimestamp() };
+          if (c.del) b.delete(ref);
+          else if (c.set !== undefined) b.set(ref, { ...base, qty: c.set }, { merge: true });
+          else b.set(ref, { ...base, qty: F.increment(c.delta) }, { merge: true });
+        }
+        if (mov) b.set(F.doc(movs), { ...mov, t: F.serverTimestamp() });
+        if (mov && mov.flag) this.metaSet(b, mov.flag);
+        return b.commit();
+      }
+    };
+  } catch (e) {
+    console.error(e);
+    $('#banner').hidden = false;
+    $('#banner').textContent = 'No se pudo conectar con la base de datos. Revise su internet y vuelva a abrir la app.';
+  }
+}
+if (!store) {
+  const subs = { items: [], movs: [] };
+  const load = () => ({ items: ls.get(KEY + 'items', {}), movs: ls.get(KEY + 'movs', []) });
+  const emit = () => { const d = load(); subs.items.forEach(cb => cb(Object.entries(d.items).map(([id, v]) => ({ id, ...v })), { fromCache: false })); subs.movs.forEach(cb => cb(d.movs.slice(0, 200))); };
+  store = {
+    mode: 'local',
+    onMeta(cb){ this._m = cb; setTimeout(() => cb(ls.get(KEY + 'meta', {})), 0); },
+    onItems(cb){ subs.items.push(cb); setTimeout(emit, 0); },
+    onMovs(cb){ subs.movs.push(cb); setTimeout(emit, 0); },
+    write(changes, mov){
+      const d = load();
+      for (const c of changes) {
+        if (c.del) { delete d.items[c.id]; continue; }
+        const prev = d.items[c.id] || { trailer: c.trailer, tipo: c.tipo, pipa: c.pipa, esp: c.esp, qty: 0 };
+        prev.qty = c.set !== undefined ? c.set : prev.qty + c.delta;
+        d.items[c.id] = prev;
+      }
+      if (mov) d.movs.unshift({ id: String(Date.now()), ...mov, t: { ms: Date.now() } });
+      if (mov && mov.flag) { const m = ls.get(KEY + 'meta', {}); m[mov.flag] = Date.now(); ls.set(KEY + 'meta', m); }
+      ls.set(KEY + 'items', d.items); ls.set(KEY + 'movs', d.movs.slice(0, 500)); emit();
+      return Promise.resolve();
+    }
+  };
+  if (!$('#banner').textContent) { $('#banner').hidden = false; $('#banner').textContent = 'Modo prueba: los cambios se guardan solo en este teléfono.'; }
+}
+
+// ---------------- state ----------------
+let ITEMS = [], MOVS = [], loaded = false;
+const SOLO = !!window.SOLO_VER;
+if (SOLO) document.documentElement.classList.add('solo');
+let st = Object.assign({ trailer: null, view: 'trailer', q: '' }, ls.get(KEY + 'st', {}));
+st.editing = null;
+let quien = ls.get('inv-name', '');
+const save = () => ls.set(KEY + 'st', { trailer: st.trailer, view: st.view });
+
+function renderWho(){ if (SOLO) { $('#who').hidden = true; $('#name-card').hidden = true; return; } $('#who').textContent = 'Usuario: ' + (quien || '—'); $('#name-card').hidden = !!quien; }
+$('#who').onclick = () => { $('#name-card').hidden = false; $('#name-input').value = quien; $('#name-input').focus(); };
+$('#name-card').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#name-input').value.trim(); if (!v) { $('#name-input').focus(); return; }
+  quien = v; ls.set('inv-name', v); renderWho();
+});
+function requireName(){
+  if (quien) return true;
+  $('#name-card').hidden = false; $('#name-input').focus(); $('#name-card').scrollIntoView({ block: 'center' });
+  return false;
+}
+const showError = err => {
+  console.error(err);
+  $('#banner').hidden = false;
+  $('#banner').textContent = 'No se guardó el último cambio (' + (err && err.code || 'error') + '). Revise la conexión y vuelva a intentarlo.';
+};
+const movOf = (it, extra) => ({ trailer: it.trailer, tipo: it.tipo, pipa: it.pipa, esp: it.esp, quien, ...extra });
+
+function change(it, delta){
+  if (!requireName()) return;
+  if (it.qty + delta < 0) delta = -it.qty;
+  if (!delta) return;
+  store.write([{ id: it.id, trailer: it.trailer, tipo: it.tipo, pipa: it.pipa, esp: it.esp, delta }], movOf(it, { delta, antes: it.qty, despues: it.qty + delta }))
+    .catch(showError);
+}
+function setQty(it, n){
+  st.editing = null;
+  if (!requireName() || !(n >= 0) || n === it.qty) { render(); return; }
+  store.write([{ id: it.id, trailer: it.trailer, tipo: it.tipo, pipa: it.pipa, esp: it.esp, set: n }], movOf(it, { delta: n - it.qty, antes: it.qty, despues: n, tipo2: 'conteo' }))
+    .catch(showError);
+  render();
+}
+function removeItem(it){
+  st.editing = null;
+  if (!requireName()) return;
+  store.write([{ id: it.id, del: true }], movOf(it, { delta: -it.qty, antes: it.qty, despues: 0, tipo2: 'quitar' })).catch(showError);
+  render();
+}
+
+// ---------------- render ----------------
+const trailersList = () => {
+  const set = new Set(ITEMS.map(i => String(i.trailer)));
+  ls.get(KEY + 'extra', []).forEach(t => set.add(String(t)));
+  return [...set].sort((a, b) => (parseFloat(a) - parseFloat(b)) || a.localeCompare(b));
+};
+const sortItems = arr => arr.sort((a, b) => (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)) || (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
+const badge = tp => tp === 'Poly' ? ' <span class="polytag">(poly)</span>' : tp === '90P' ? '<span class="tbadge codo">Codo 90°</span> <span class="polytag">(poly)</span>' : tp === '45P' ? '<span class="tbadge codo">Codo 45° puro</span> <span class="polytag">(poly)</span>' : tp && tp !== 'Recta' ? `<span class="tbadge${isCodo(tp) ? ' codo' : ''}">${esc(TLABEL[tp] || tp)}</span>` : '';
+
+function renderTrailer(){
+  const ts = trailersList();
+  if (!st.trailer || !ts.includes(String(st.trailer))) st.trailer = ts[0] || null;
+  const tc = $('#trailers'); tc.innerHTML = '';
+  ts.forEach(t => {
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'tr-' + t;
+    b.textContent = t; b.setAttribute('aria-pressed', String(t) === String(st.trailer));
+    b.onclick = () => { st.trailer = t; st.editing = null; save(); { const c = isCodo($('#add-tipo').value), pt = POLY_T.includes(String(t)); const v = $('#add-tipo').value; $('#add-tipo').value = c ? (is45(v) ? (pt ? '45P' : '45°') : (pt ? '90P' : '90°')) : (pt ? 'Poly' : 'Recta'); } render(); };
+    tc.appendChild(b);
+  });
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.id = 'tr-add'; add.textContent = '+ Traila';
+  add.onclick = () => {
+    if (add.dataset.open) return; add.dataset.open = '1';
+    add.innerHTML = '<input type="text" id="new-trailer" inputmode="numeric" placeholder="Núm." style="width:80px;font-size:1rem;padding:4px 6px">';
+    const inp = $('#new-trailer'); inp.focus();
+    const done = () => { const v = inp.value.trim().replace(/[^\w.-]/g, ''); if (v) { const ex = ls.get(KEY + 'extra', []); if (!ex.includes(v)) ex.push(v); ls.set(KEY + 'extra', ex); st.trailer = v; save(); } render(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') render(); });
+    inp.addEventListener('blur', done);
+  };
+  tc.appendChild(add);
+
+  const list = sortItems(ITEMS.filter(i => String(i.trailer) === String(st.trailer)));
+  const total = list.filter(i => !isCodo(i.tipo)).reduce((t, i) => t + (i.qty || 0), 0);
+  const codosT = codoSum(list);
+  $('#sum').innerHTML = st.trailer ? `<span>Traila ${esc(st.trailer)} · ${list.length} medidas</span><span><b>${fmt(total)}</b> pies${codosT ? ` · <b>${codosT}</b>` : ''}</span>` : '';
+  const box = $('#items');
+  if (!loaded) box.innerHTML = '<div class="empty">Cargando…</div>';
+  else if (!st.trailer) box.innerHTML = '<div class="empty">Todavía no hay trailas. Agregue una con “+ Traila”.</div>';
+  else if (!list.length) box.innerHTML = '<div class="empty">No hay material en esta traila. Agréguelo abajo.</div>';
+  else box.innerHTML = list.map(it => {
+    const ed = st.editing === it.id;
+    return `<div class="row" data-id="${esc(it.id)}">
+      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="pz">${sub(it.tipo, it.qty)}</span></div>
+      <div class="ctl">
+        <button class="m" type="button" data-act="minus" aria-label="Restar" ${it.qty > 0 ? '' : 'disabled'}>−</button>
+        <button class="qty ${it.qty ? '' : 'zero'}" type="button" data-act="edit" aria-label="Cambiar cantidad">${fmt(it.qty)}</button>
+        <button class="p" type="button" data-act="plus" aria-label="Sumar">+</button>
+      </div>
+      ${ed ? `<div class="edit">
+        <input type="number" inputmode="decimal" min="0" step="0.5" value="${it.qty}" id="edit-qty" aria-label="Pies contados">
+        ${is45(it.tipo) ? '' : `<button class="btn ghost" type="button" data-act="hminus">${isCodo(it.tipo) ? '− un 45° (½)' : '− ½ pieza'}</button>
+        <button class="btn ghost" type="button" data-act="hplus">${isCodo(it.tipo) ? '+ un 45° (½)' : '+ ½ pieza'}</button>`}
+        <button class="btn" type="button" data-act="set">Guardar conteo</button>
+        <button class="btn ghost" type="button" data-act="cancel">Cancelar</button>
+        <button class="btn danger" type="button" data-act="del">Quitar</button>
+      </div>` : ''}
+    </div>`;
+  }).join('') + `<p class="note" style="padding:8px 14px;margin:0">Cantidades en pies: cada pieza mide 3 pies y media pieza 1.5. Los botones − y + restan o suman una pieza (3 pies); en los codos, un 90° completo. Toque el número para medio 90° (un 45°). Toque el número para media pieza o para escribir el conteo.</p>`;
+  if (st.editing) { const e = $('#edit-qty'); if (e) { e.focus(); e.select(); } }
+  $('#seed-card').hidden = ITEMS.length > 0 || !loaded;
+}
+$('#items').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-act]'); if (!b) return;
+  const id = b.closest('.row').dataset.id; const it = ITEMS.find(i => i.id === id); if (!it) return;
+  const a = b.dataset.act;
+  if (a === 'minus') change(it, -stepOf(it.tipo));
+  else if (a === 'plus') change(it, +stepOf(it.tipo));
+  else if (a === 'edit') { st.editing = st.editing === id ? null : id; render(); }
+  else if (a === 'cancel') { st.editing = null; render(); }
+  else if (a === 'hminus') { st.editing = null; change(it, isCodo(it.tipo) ? -0.5 : -1.5); }
+  else if (a === 'hplus') { st.editing = null; change(it, isCodo(it.tipo) ? 0.5 : 1.5); }
+  else if (a === 'set') setQty(it, Number($('#edit-qty').value));
+  else if (a === 'del') { if (b.dataset.confirm) removeItem(it); else { b.dataset.confirm = '1'; b.textContent = 'Toque otra vez para quitar'; } }
+});
+$('#items').addEventListener('keydown', ev => {
+  if (ev.target.id === 'edit-qty' && ev.key === 'Enter') { const it = ITEMS.find(i => i.id === st.editing); if (it) setQty(it, Number(ev.target.value)); }
+});
+
+const fillSel = (sel, arr, def) => { sel.innerHTML = arr.map(v => `<option value="${v}">${v}"</option>`).join(''); sel.value = def; };
+fillSel($('#add-pipa'), PIPAS, '2'); fillSel($('#add-esp'), ESP, '1 1/2');
+$('#add-tipo').addEventListener('change', () => { const c = isCodo($('#add-tipo').value); const v = $('#add-tipo').value; $('#add-qty-l').firstChild.textContent = is45(v) ? 'Codos 45° (piezas)' : c ? 'Codos 90° (0.5 = un 45°)' : 'Pies'; $('#add-qty').value = c ? 1 : 3; $('#add-qty').step = is45(v) ? 1 : 0.5; });
+$('#add-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!requireName()) return;
+  if (!st.trailer) { $('#add-msg').textContent = 'Primero agregue una traila con “+ Traila”.'; return; }
+  const pipa = $('#add-pipa').value, esp = $('#add-esp').value, tipo = normTipo(st.trailer, $('#add-tipo').value), q = Number($('#add-qty').value);
+  if (!(q >= 0)) { $('#add-msg').textContent = 'Escriba una cantidad válida.'; return; }
+  const id = docId(st.trailer, tipo, pipa, esp);
+  const ex = ITEMS.find(i => i.id === id); const antes = ex ? ex.qty : 0;
+  store.write([{ id, trailer: String(st.trailer), tipo, pipa, esp, delta: q }],
+    { trailer: String(st.trailer), tipo, pipa, esp, delta: q, antes, despues: antes + q, quien, tipo2: ex ? 'entrada' : 'nueva' }).catch(showError);
+  $('#add-msg').textContent = `${ex ? 'Sumados' : 'Agregados'} ${cant(tipo, q)} de ${pipa} x ${esp}${tipo !== 'Recta' ? ' (' + TLABEL[tipo] + ')' : ''} a la traila ${st.trailer}.`;
+});
+
+$('#seed-btn').onclick = () => {
+  if (!requireName()) return;
+  const all = [...window.SEED, ...(window.UPDS || []).flatMap(u => u.rows)];
+  const changes = mergeRows(all).map(([t, tp, p, e, q]) => ({ id: docId(t, tp, p, e), trailer: t, tipo: tp, pipa: p, esp: e, set: q }));
+  store.write(changes, { trailer: '—', tipo: '', pipa: '', esp: '', delta: changes.reduce((s, c) => s + c.set, 0), antes: 0, despues: 0, quien, tipo2: 'carga' }).catch(showError);
+};
+
+function renderTotales(){
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  const g = new Map();
+  ITEMS.forEach(i => {
+    const k = `${i.tipo}|${i.pipa}x${i.esp}`;
+    if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, total: 0, where: [] });
+    const o = g.get(k); o.total += i.qty || 0;
+    if (i.qty) o.where.push(`#${i.trailer}: ${fmt(i.qty)}`);
+  });
+  let arr = [...g.values()];
+  if (q) arr = arr.filter(o => `${o.pipa}x${o.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  sortItems(arr);
+  const tot = arr.filter(o => !isCodo(o.tipo)).reduce((s, o) => s + o.total, 0);
+  const totc = codoSum(arr.map(o => ({ tipo: o.tipo, qty: o.total })));
+  $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${fmt(tot)}</b> pies${totc ? ` · <b>${totc}</b>` : ''}</span>`;
+  let prev = null;
+  $('#totales').innerHTML = arr.length ? arr.map(o => {
+    const head = o.tipo !== prev ? `<div class="dhead"><span>${esc(TLABEL[o.tipo] || o.tipo)}${is45(o.tipo) ? ' · piezas' : isCodo(o.tipo) ? ' · cada mitad es un 45°' : ' · pies'}</span></div>` : ''; prev = o.tipo;
+    const lvl = o.total === 0 ? ' st-zero' : o.total <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
+    return head + `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${isPolyT(o.tipo) ? ' <span class="polytag">(poly)</span>' : ''}</div>
+      <div class="big">${fmt(o.total)}<small class="ft">${sub(o.tipo, o.total)}</small></div>
+      <div class="where">${o.where.length ? o.where.map(esc).join('<span aria-hidden="true">·</span>') : 'Sin material'}</div></div>`;
+  }).join('') : `<div class="empty">${q ? 'No hay ninguna medida que coincida.' : 'Todavía no hay inventario.'}</div>`;
+}
+$('#q').addEventListener('input', e => { st.q = e.target.value; renderTotales(); });
+
+const ago = ms => {
+  if (!ms) return 'ahora';
+  const s = (Date.now() - ms) / 1000;
+  if (s < 60) return 'hace un momento';
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  return new Date(ms).toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+};
+function renderMovs(){
+  $('#movs').innerHTML = MOVS.length ? MOVS.map(m => {
+    const ms = m.t && (m.t.toMillis ? m.t.toMillis() : m.t.ms);
+    if (m.tipo2 === 'poly2') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Traila ${esc(m.trailer || '2')} marcada toda como (poly)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+    if (m.tipo2 === 'importar') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Hoja importada: trailas ${esc(m.trailer)} (${m.n || ''} cambios)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+    if (m.tipo2 === 'hoja') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Hojas agregadas: trailas ${esc(m.trailer)}</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+    if (m.tipo2 === 'carga') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Carga inicial de las hojas</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+    const d = m.delta || 0;
+    const what = m.tipo2 === 'conteo' ? 'Conteo' : m.tipo2 === 'quitar' ? 'Quitado' : m.tipo2 === 'nueva' ? 'Nuevo' : d < 0 ? 'Salida' : 'Entrada';
+    return `<div class="mov"><div class="d ${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${fmt(d)}</div>
+      <div class="t1">${esc(m.pipa)} x ${esc(m.esp)}${m.tipo === 'Poly' ? ' (poly)' : m.tipo && m.tipo !== 'Recta' ? ' · ' + esc(TLABEL[m.tipo] || m.tipo) : ''} · #${esc(m.trailer)}</div>
+      <div class="t2">${what} · ${fmt(m.antes)} → ${cant(m.tipo, m.despues)} · ${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+  }).join('') : '<div class="empty">Todavía no hay movimientos.</div>';
+}
+
+let migrating = false;
+function migrateT2(){
+  if (SOLO) return;
+  if (migrating || store.mode === 'local' && false) return;
+  const rect = ITEMS.filter(i => POLY_T.includes(String(i.trailer)) && (i.tipo === 'Recta' || i.tipo === '90°' || i.tipo === '45°'));
+  if (!rect.length) return;
+  migrating = true;
+  const changes = [];
+  rect.forEach(i => {
+    const nt = normTipo(i.trailer, i.tipo); changes.push({ id: docId(i.trailer, nt, i.pipa, i.esp), trailer: i.trailer, tipo: nt, pipa: i.pipa, esp: i.esp, delta: i.qty || 0 });
+    changes.push({ id: i.id, del: true });
+  });
+  store.write(changes, { trailer: [...new Set(rect.map(i => i.trailer))].join(', '), tipo: 'Poly', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'poly2' })
+    .catch(showError).finally(() => { migrating = false; });
+}
+
+// ---------------- importar ----------------
+const PROMPT = `Lee la foto de esta hoja de inventario de material de aislación y devuélveme SOLO el texto en este formato exacto, sin explicaciones:
+
+TRAILA <número>
+<pipa> x <espesor> = <pies>
+POLY
+<pipa> x <espesor> = <pies>
+CODOS 90
+<pipa> x <espesor> = <cantidad>
+CODOS 45
+<pipa> x <espesor> = <cantidad>
+CODOS 45 PUROS
+<pipa> x <espesor> = <cantidad>
+
+Reglas:
+- Una línea por medida. Usa fracciones así: 1 1/2, 3 1/2, 3/4.
+- Las cantidades son pies; .5 es media pieza (ej. 4.5).
+- Pon POLY, CODOS 90 o CODOS 45 solo si la hoja tiene esas secciones. CODOS 45 son mitades de 90; usa CODOS 45 PUROS solo si la hoja dice 45 puros o piezas de 45 completas.
+- Si un número no se lee bien, ponle (?) al final de la línea.
+- Si hay varias trailas en la foto, repite TRAILA <número> para cada una.`;
+const PROMPT_EN = `Read the photo of this insulation material inventory sheet and reply ONLY with text in this exact format, no explanations:
+
+TRAILER <number>
+<pipe> x <thickness> = <feet>
+POLY
+<pipe> x <thickness> = <feet>
+ELBOWS 90
+<pipe> x <thickness> = <amount>
+ELBOWS 45
+<pipe> x <thickness> = <amount>
+ELBOWS 45 PURE
+<pipe> x <thickness> = <amount>
+
+Rules:
+- One line per size. Write fractions like: 1 1/2, 3 1/2, 3/4.
+- Amounts are feet; .5 is half a piece (e.g. 4.5).
+- Only include POLY, ELBOWS 90 or ELBOWS 45 if the sheet has those sections. ELBOWS 45 are halves of a 90; use ELBOWS 45 PURE only if the sheet says pure 45s or whole 45 pieces.
+- If a number is hard to read, add (?) at the end of the line.
+- If the photo has several trailers, repeat TRAILER <number> for each one.
+- Do not ask questions: if something can't be read, mark it with (?).`;
+$('#imp-prompt').onclick = async () => {
+  const b = $('#imp-prompt');
+  const PR = LANG === 'en' ? PROMPT_EN : PROMPT;
+  try { await navigator.clipboard.writeText(PR); b.textContent = 'Copiado ✓ — péguelo en Claude con la foto'; }
+  catch (e) { $('#imp-text').value = PR; $('#imp-text').select(); b.textContent = 'Seleccione y copie el texto de abajo'; }
+};
+const normFrac = s => s.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/\s+/g, ' ').trim();
+const toNum = s => { s = normFrac(String(s)).replace(',', '.'); let t = 0; for (const p of s.split(' ')) { if (!p) continue; if (p.includes('/')) { const [a, b] = p.split('/').map(Number); if (!b) return NaN; t += a / b; } else { const v = Number(p); if (isNaN(v)) return NaN; t += v; } } return t; };
+const canonM = x => { const w = Math.floor(x + 1e-9), r = Math.round((x - w) * 4) / 4; const fr = r === 0.25 ? '1/4' : r === 0.5 ? '1/2' : r === 0.75 ? '3/4' : ''; return w ? (fr ? `${w} ${fr}` : String(w)) : (fr || '0'); };
+function parseHoja(text){
+  const out = new Map(), errs = [], dudas = []; let tr = null, tipo = 'Recta', half = false;
+  text.split(/\r?\n/).forEach((raw, n) => {
+    let line = raw.replace(/[*_`#]/g, ' ').trim(); if (!line) return;
+    const up = line.toUpperCase();
+    let m = up.match(/^TRAIL[AE]R?\s*N?[º°.]?\s*([\w-]+)/);
+    if (m) { tr = m[1]; tipo = 'Recta'; half = false; return; }
+    if (/^POLY/.test(up)) { tipo = 'Poly'; half = false; return; }
+    if (/^(NORMAL|RECT|STRAIGHT|REGULAR)/.test(up)) { tipo = 'Recta'; half = false; return; }
+    if (/^(CODOS?|ELBOWS?)\s*45/.test(up) && /PUR[OE]S?/.test(up)) { tipo = /POLY|POLI/.test(up) ? '45P' : '45°'; half = false; return; }
+    if (/^(CODOS?|ELBOWS?)\s*90/.test(up) && /POLY|POLI/.test(up)) { tipo = '90P'; half = false; return; }
+    if (/^(CODOS?|ELBOWS?)\s*45/.test(up) && /POLY|POLI/.test(up)) { tipo = '90P'; half = true; return; }
+    if (/^(CODOS?|ELBOWS?)\s*90/.test(up) || /^90/.test(up) && !/X/.test(up)) { tipo = '90°'; half = false; return; }
+    if (/^(CODOS?|ELBOWS?)\s*45/.test(up) || /^45/.test(up) && !/X/.test(up)) { tipo = '90°'; half = true; return; }
+    const duda = /\(\?\)|\?/.test(line); line = line.replace(/\(\?\)|\?/g, '');
+    m = normFrac(line).match(/^(.+?)\s*[xX×]\s*(.+?)\s*[=:\-–]\s*([\d.,]+(?:\s+\d+\/\d+)?)\s*(ft|pies)?/i);
+    if (!m) { errs.push(`Línea ${n + 1}: no entendí “${raw.trim()}”`); return; }
+    if (!tr) { errs.push(`Línea ${n + 1}: falta “TRAILA número” antes de las medidas`); return; }
+    const pv = toNum(m[1]), ev = toNum(m[2]); let q = toNum(m[3]);
+    if (!(pv > 0) || !(ev > 0) || !(q >= 0)) { errs.push(`Línea ${n + 1}: números inválidos en “${raw.trim()}”`); return; }
+    if (half) q = q / 2;
+    const tp = normTipo(tr, tipo), pipa = canonM(pv), esp = canonM(ev), id = docId(tr, tp, pipa, esp);
+    const o = out.get(id) || { id, trailer: tr, tipo: tp, pipa, esp, qty: 0 };
+    o.qty += q; out.set(id, o);
+    if (duda) dudas.push(`#${tr} ${pipa} x ${esp}${isCodo(tp) ? ' codo' : ''}${polyS(tp)}`);
+  });
+  return { rows: [...out.values()], errs, dudas };
+}
+let IMP = null;
+$('#imp-check').onclick = () => {
+  const { rows, errs, dudas } = parseHoja($('#imp-text').value);
+  const res = $('#imp-res');
+  if (!rows.length) { res.innerHTML = `<div class="card"><p class="err">${errs.length ? errs.map(esc).join('<br>') : 'Pegue primero el texto de la hoja.'}</p></div>`; IMP = null; return; }
+  const trs = [...new Set(rows.map(r => r.trailer))];
+  const zero = $('#imp-zero').checked;
+  const cur = new Map(ITEMS.map(i => [i.id, i]));
+  const changes = [];
+  rows.forEach(r => { const a = cur.get(r.id); const antes = a ? a.qty : 0; if (antes !== r.qty || !a) changes.push({ ...r, antes }); });
+  if (zero) ITEMS.filter(i => trs.includes(String(i.trailer)) && !rows.some(r => r.id === i.id) && i.qty).forEach(i => changes.push({ id: i.id, trailer: i.trailer, tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, antes: i.qty }));
+  IMP = { changes, trs };
+  const lab = c => `${esc(c.pipa)} x ${esc(c.esp)}${badge(c.tipo)}`;
+  res.innerHTML = `<div class="card"><h3>Trailas ${trs.map(t => '#' + esc(t)).join(', ')} · ${changes.length} cambios</h3>
+    ${errs.length ? `<p class="err">${errs.map(esc).join('<br>')}</p>` : ''}
+    ${dudas.length ? `<p class="note">Revise (se marcaron con ?): ${dudas.map(esc).join(', ')}</p>` : ''}
+    ${changes.length ? `<div class="tblbox" style="overflow-x:auto"><table class="imp"><thead><tr><th>Traila</th><th>Medida</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>
+      ${changes.map(c => `<tr><td>#${esc(c.trailer)}</td><td>${lab(c)}</td><td>${fmt(c.antes)}</td><td class="${c.qty > c.antes ? 'up' : 'dn'}">${fmt(c.qty)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <button class="btn" id="imp-apply" type="button">Aplicar ${changes.length} cambios</button>` : '<p class="note">No hay cambios: el inventario ya tiene esos números.</p>'}</div>`;
+  const ap = $('#imp-apply');
+  if (ap) ap.onclick = () => {
+    if (!requireName()) return;
+    const ch = IMP.changes.map(c => ({ id: c.id, trailer: c.trailer, tipo: c.tipo, pipa: c.pipa, esp: c.esp, set: c.qty }));
+    ap.disabled = true; ap.textContent = 'Aplicando…';
+    store.write(ch, { trailer: IMP.trs.join(', '), tipo: '', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien, tipo2: 'importar', n: ch.length })
+      .then(() => { res.innerHTML = `<div class="card"><h3>Listo ✓</h3><p class="note">Se actualizaron ${ch.length} medidas en las trailas ${IMP.trs.map(t => '#' + esc(t)).join(', ')}.</p></div>`; $('#imp-text').value = ''; })
+      .catch(err => { ap.disabled = false; ap.textContent = 'Aplicar cambios'; showError(err); });
+  };
+};
+
+
+// ---------------- buscar ----------------
+function renderBuscar(){
+  const box = $('#bres'); const raw = (st.bq || '').trim();
+  if (!raw) { box.innerHTML = '<div class="card"><p class="note">Escriba una medida (pipa x espesor), por ejemplo 2x2, para ver en qué trailas está y cuánto hay. Escriba solo la pipa, por ejemplo 2, para ver todos sus espesores. Escriba <b>poly</b> para ver todo el poly, <b>3x2 poly</b> para una medida de poly, o <b>codos</b> para ver todos los codos.</p></div>'; return; }
+  const wantPoly = /poly|poli/i.test(raw), wantCodo = /codo|elbow|90|45/i.test(raw) && !/x/i.test(raw.replace(/poly|poli/ig, ''));
+  const rest = raw.replace(/\(?\s*(poly|poli)\s*\)?/ig, '').replace(/codos?|elbows?/ig, '').trim();
+  if (!rest || wantCodo && !/\d\s*[x×*]/i.test(rest)) {
+    const only45 = /45/.test(raw) && !/90/.test(raw), only90 = /90/.test(raw) && !/45/.test(raw);
+    const sel = ITEMS.filter(i => wantCodo && only45 && !is45(i.tipo) ? false : wantCodo && only90 && !is90(i.tipo) ? false : wantPoly && wantCodo ? (i.tipo === '90P' || i.tipo === '45P') : wantPoly ? isPolyT(i.tipo) : isCodo(i.tipo));
+    if (!sel.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${wantPoly ? 'material poly' : 'codos'} en ninguna traila.</p></div>`; return; }
+    const g = new Map(); sel.forEach(i => { const k = `${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { pipa: i.pipa, esp: i.esp, tipo: i.tipo, list: [] }); g.get(k).list.push(i); });
+    const arr = [...g.values()].sort((a, b) => (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
+    const T = sel.reduce((s, i) => s + i.qty, 0);
+    box.innerHTML = `<div class="card"><div class="bhero"><div class="t">${wantPoly && !wantCodo ? 'Todo el poly' : 'Todos los codos' + (only45 ? ' 45°' : only90 ? ' 90°' : '') + (wantPoly ? ' poly' : '')}</div><div class="n">${wantPoly && !wantCodo ? fmt(sel.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0)) + ' pies' : codoSum(sel)}<small>${wantPoly && !wantCodo ? [piezas(sel.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0)), codoSum(sel)].filter(Boolean).join(' · ') : ''} · ${arr.length} medidas</small></div></div></div>` +
+      `<div class="list tot">` + arr.map(o => { const t = o.list.reduce((s, i) => s + i.qty, 0); const lvl = t === 0 ? ' st-zero' : t <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
+        return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${badge(o.tipo)}</div><div class="big">${fmt(t)}<small class="ft">${isCodo(o.tipo) ? 'codos' : 'pies'}</small></div><div class="where">${o.list.filter(i => i.qty).map(i => `#${esc(i.trailer)}: ${fmt(i.qty)}`).join('<span aria-hidden="true">·</span>') || 'Sin material'}</div></div>`; }).join('') + `</div>`;
+    return;
+  }
+  const parts = normFrac(rest.toLowerCase()).split(/\s*[x×*]\s*/).filter(Boolean);
+  const pv = toNum(parts[0]), ev = parts[1] !== undefined ? toNum(parts[1]) : null;
+  if (!(pv > 0) || (ev !== null && !(ev > 0))) { box.innerHTML = '<div class="card"><p class="err">No entendí la medida. Escríbala como 2x2, 1x1 1/2 o solo 2.</p></div>'; return; }
+  const pipa = canonM(pv), esp = ev !== null ? canonM(ev) : null;
+  const found = ITEMS.filter(i => i.pipa === pipa && (esp === null || i.esp === esp) && (!wantPoly || isPolyT(i.tipo)));
+  if (!found.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${esc(pipa)}${esp ? ' x ' + esc(esp) : '"'} en ninguna traila.</p></div>`; return; }
+  const groups = new Map();
+  found.forEach(i => { const k = `${i.esp}|${i.tipo}`; if (!groups.has(k)) groups.set(k, { esp: i.esp, tipo: i.tipo, list: [] }); groups.get(k).list.push(i); });
+  const arr = [...groups.values()].sort((a, b) => (num(a.esp) - num(b.esp)) || (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)));
+  const ft = found.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = codoSum(found);
+  let html = esp === null ? `<div class="card"><div class="bhero"><div class="t">Pipa ${esc(pipa)}" · todos los espesores</div><div class="n">${fmt(ft)} pies<small>${piezas(ft)}${cd ? ' · ' + cd : ''}</small></div></div></div>` : '';
+  html += arr.map(g => {
+    const tot = g.list.reduce((s, i) => s + i.qty, 0);
+    const lvl = tot === 0 ? ' st-zero' : tot <= (isCodo(g.tipo) ? 5 : LOW) ? ' st-low' : '';
+    const rows = g.list.slice().sort((a, b) => b.qty - a.qty || parseFloat(a.trailer) - parseFloat(b.trailer)).map(i =>
+      `<div class="bloc"><button type="button" data-t="${esc(i.trailer)}">Traila ${esc(i.trailer)}</button><b>${cant(i.tipo, i.qty)}</b>${isCodo(i.tipo) ? '' : `<span></span><span>${piezas(i.qty)}</span>`}</div>`).join('');
+    return `<div class="card${lvl}"><div class="bhero"><div class="t">${esc(pipa)} x ${esc(g.esp)}${badge(g.tipo)}</div><div class="n">${cant(g.tipo, tot)}<small>${is45(g.tipo) ? 'piezas de 45°' : isCodo(g.tipo) ? mitades(tot) : piezas(tot)} · en ${(n => n === 1 ? '1 traila' : n + ' trailas')(g.list.filter(i => i.qty).length)}</small></div></div>${rows}</div>`;
+  }).join('');
+  box.innerHTML = html;
+}
+$('#b-form').addEventListener('submit', e => { e.preventDefault(); st.bq = $('#bq').value; ls.set(KEY + 'bq', st.bq); renderBuscar(); $('#bq').blur(); });
+$('#bq').addEventListener('input', e => { st.bq = e.target.value; renderBuscar(); });
+$('#bres').addEventListener('click', e => { if (SOLO) return; const b = e.target.closest('button[data-t]'); if (!b) return; st.trailer = b.dataset.t; save(); show('trailer'); render(); });
+st.bq = ls.get(KEY + 'bq', ''); $('#bq').value = st.bq;
+
+
+// ---------------- reporte ----------------
+function reporte(modo){
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  let its = ITEMS.filter(i => i.qty > 0);
+  if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  const fecha = new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const nombre = o => `${o.pipa} x ${o.esp}${is45(o.tipo) ? ' codo 45° puro' : isCodo(o.tipo) ? ' codo 90°' : ''}${polyS(o.tipo)}`;
+  const qty = o => cant(o.tipo, o.qty).replace(' pies', ' ft');
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = codoSum(its);
+  const L = [`INVENTARIO DE MATERIAL`, fecha + (quien ? ` · ${quien}` : ''), `Total: ${fmt(ft)} ft (${piezas(ft)})${cd ? ` · ${cd}` : ''}`, ''];
+  if (modo === 'medida') {
+    const g = new Map();
+    its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
+    const arr = sortItems([...g.values()]); let prev = null;
+    arr.forEach(o => {
+      if (o.tipo !== prev) { if (prev !== null) L.push(''); L.push(`== ${o.tipo === 'Recta' ? 'NORMAL' : o.tipo === 'Poly' ? 'POLY' : o.tipo === '90P' ? 'CODOS 90° POLY (½ = un 45°)' : o.tipo === '45°' ? 'CODOS 45° PUROS' : o.tipo === '45P' ? 'CODOS 45° PUROS POLY' : 'CODOS 90° (½ = un 45°)'} ==`); prev = o.tipo; }
+      L.push(`${nombre(o)} — ${qty(o)}${o.where.length > 1 ? `  (${o.where.join(', ')})` : `  (${o.where[0]})`}`);
+    });
+  } else {
+    const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b));
+    ts.forEach(t => {
+      const li = sortItems(its.filter(i => i.trailer === t));
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = codoSum(li);
+      L.push(`== TRAILA ${t} — ${fmt(tf)} ft${tc ? ` · ${tc}` : ''} ==`);
+      li.forEach(i => L.push(`${nombre(i)} — ${qty(i)}`));
+      L.push('');
+    });
+  }
+  const agot = new Map();
+  ITEMS.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; agot.set(k, { i, t: (agot.get(k)?.t || 0) + i.qty }); });
+  const sin = [...agot.values()].filter(x => x.t === 0 && (!q || `${x.i.pipa}x${x.i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q))).map(x => nombre(x.i));
+  if (sin.length) { L.push(''); L.push(`AGOTADO: ${sin.join(', ')}`); }
+  return tr(L.join('\n').replace(/\n{3,}/g, '\n\n').trim()).split('\n').map(tr).join('\n');
+}
+async function enviarReporte(modo){
+  const txt = reporte(modo), msg = $('#rep-msg');
+  if (navigator.share) { try { await navigator.share({ title: 'Inventario de material', text: txt }); msg.textContent = 'Reporte listo ✓'; return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(txt); msg.textContent = 'Reporte copiado ✓ — péguelo en WhatsApp o en el correo.'; }
+  catch (e) { msg.innerHTML = '<textarea rows="10" readonly style="width:100%"></textarea>'; const ta = msg.querySelector('textarea'); ta.value = txt; ta.select(); }
+}
+$('#rep-medida').onclick = () => enviarReporte('medida');
+$('#rep-traila').onclick = () => enviarReporte('traila');
+
+
+// ---------------- imprimir ----------------
+function hojas(modo){
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  let its = ITEMS.slice();
+  if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  const fecha = new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = codoSum(its);
+  const nom = o => `${esc(o.pipa)} x ${esc(o.esp)}${polyS(o.tipo)}`;
+  const tlab = tp => tp === 'Recta' ? 'Normal' : tp === 'Poly' ? 'Poly' : tp === '90P' ? 'Codos 90° poly (½ = un 45°)' : tp === '45°' ? 'Codos 45° puros' : tp === '45P' ? 'Codos 45° puros poly' : 'Codos 90° (½ = un 45°)';
+  const head = (titulo, res) => `<h1>Inventario de material${titulo ? ' — ' + titulo : ''}</h1>
+    <div class="meta"><span>${fecha}${quien ? ' · Preparó: ' + esc(quien) : ''}</span><span>${q ? 'Filtro: ' + esc(st.q) : 'Todas las medidas'}</span></div>
+    <div class="resumen">${res || `<span>Total material: <b>${fmt(ft)} ft</b> (${piezas(ft)})</span>${cd ? `<span>Codos: <b>${cd}</b></span>` : ''}<span>Trailas: <b>${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}</b></span>`}</div>`;
+  let html = '';
+  if (modo === 'medida') {
+    html = head('por medida');
+    const g = new Map();
+    its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; if (i.qty) o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
+    const arr = sortItems([...g.values()]);
+    TIPOS.filter(tp => arr.some(o => o.tipo === tp)).forEach(tp => {
+      const li = arr.filter(o => o.tipo === tp), c = isCodo(tp), tot = li.reduce((s, o) => s + o.qty, 0);
+      html += `<h2>${tlab(tp)}</h2><table><thead><tr><th>Medida</th><th class="n">${c ? 'Codos' : 'Pies'}</th><th class="n">${c ? 'Mitades' : 'Piezas'}</th><th>Dónde (traila: cantidad)</th><th class="chk">Conteo</th></tr></thead><tbody>` +
+        li.map(o => `<tr class="${o.qty ? '' : 'z'}"><td>${nom(o)}</td><td class="n">${fmt(o.qty)}</td><td class="n">${c ? (is45(tp) ? '—' : Math.round(o.qty * 2)) : piezas(o.qty).replace(/ piezas?/, '')}</td><td>${o.qty ? o.where.join(' · ') : 'AGOTADO'}</td><td class="chk"></td></tr>`).join('') +
+        `</tbody><tfoot><tr><td>Total ${tlab(tp).toLowerCase()}</td><td class="n">${fmt(tot)}</td><td class="n">${c ? (is45(tp) ? '—' : Math.round(tot * 2)) : piezas(tot).replace(/ piezas?/, '')}</td><td>${li.length} ${li.length === 1 ? 'medida' : 'medidas'}</td><td></td></tr></tfoot></table>`;
+    });
+  } else {
+    const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
+    html = ts.map((t, k) => {
+      const li = sortItems(its.filter(i => i.trailer === t));
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = codoSum(li);
+      return `<section class="traila">${head('Traila ' + esc(t), `<span>Total traila: <b>${fmt(tf)} ft</b> (${piezas(tf)})</span>${tc ? `<span>Codos: <b>${tc}</b></span>` : ''}<span>Medidas: <b>${li.length}</b></span>`)}<table><thead><tr><th>Medida</th><th>Tipo</th><th class="n">Cantidad</th><th class="n">Piezas</th><th class="chk">Conteo</th></tr></thead><tbody>` +
+        li.map(i => `<tr class="${i.qty ? '' : 'z'}"><td>${nom(i)}</td><td>${i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : i.tipo === '90P' ? 'Codo 90° poly' : i.tipo === '45°' ? 'Codo 45° puro' : i.tipo === '45P' ? 'Codo 45° puro poly' : 'Codo 90°'}</td><td class="n">${isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft'}</td><td class="n">${is45(i.tipo) ? '—' : is45(i.tipo) ? '—' : isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty)}</td><td class="chk"></td></tr>`).join('') +
+        `</tbody><tfoot><tr><td colspan="2">Total traila ${esc(t)}</td><td class="n">${fmt(tf)} ft${tc ? ' · ' + tc : ''}</td><td class="n">${piezas(tf)}</td><td></td></tr></tfoot></table></section>`;
+    }).join('').replace(/<section class="traila">([\s\S]*?)<h1>/g, (m, a) => m);
+  }
+  html += `<p class="pie">Medidas en pies (1 pieza = 3 ft; .5 = media pieza). Codos 90°: cada mitad es un 45°. La columna “Conteo” es para anotar a mano al revisar.</p>`;
+  return html;
+}
+const instalada = () => window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+let PV_MODO = 'medida';
+function imprimir(modo){
+  PV_MODO = modo;
+  $('#print-area').innerHTML = hojas(modo);
+  $('#print-view').hidden = false; window.scrollTo(0, 0);
+  $('#pv-note').textContent = 'Toque “Compartir PDF”: se crea el PDF y se abre el menú del teléfono para imprimir, guardar o mandarlo por WhatsApp o correo.';
+}
+function lanzarImpresion(){
+  document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch (e) { done(); } setTimeout(done, 3000); }, 60);
+}
+
+// ---------------- PDF ----------------
+const loadScript = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('load ' + src)); document.head.appendChild(s); });
+let pdfLibs = null;
+const getPdfLibs = () => pdfLibs || (pdfLibs = loadScript('../libs/jspdf.umd.min.js')
+  .then(() => loadScript('../libs/jspdf.plugin.autotable.min.js'))
+  .catch(e => { pdfLibs = null; throw e; }));
+const pdfTxt = t => tr(String(t)).replace(/[“”]/g, '"').replace(/✓/g, '');
+async function crearPDF(modo){
+  await getPdfLibs();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+  const W = doc.internal.pageSize.getWidth(), M = 36;
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  let its = ITEMS.slice();
+  if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  const fecha = new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const nom = o => `${o.pipa} x ${o.esp}${polyS(o.tipo)}`;
+  const pz = n => piezas(n).replace(/ piezas?/, '');
+  const header = (titulo, resumen) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(pdfTxt('INVENTARIO DE MATERIAL' + (titulo ? ' — ' + titulo.toUpperCase() : '')), M, M + 6);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text(pdfTxt(fecha + (quien ? ' · Preparó: ' + quien : '')), M, M + 22);
+    doc.text(pdfTxt(q ? 'Filtro: ' + st.q : 'Todas las medidas'), W - M, M + 22, { align: 'right' });
+    doc.setLineWidth(1.2); doc.line(M, M + 27, W - M, M + 27);
+    doc.setFontSize(10); doc.text(pdfTxt(resumen), M, M + 42);
+    return M + 52;
+  };
+  const tbl = (y, head, body, foot, colStyles) => doc.autoTable({
+    startY: y, head: [head.map(pdfTxt)], body: body.map(r => r.map(pdfTxt)), foot: foot ? [foot.map(pdfTxt)] : undefined, margin: { left: M, right: M },
+    theme: 'plain', styles: { fontSize: 9, cellPadding: 3, lineColor: [170, 170, 170], lineWidth: { bottom: 0.4 } },
+    headStyles: { fontStyle: 'bold', fontSize: 8, lineWidth: { bottom: 1.2 }, lineColor: [0, 0, 0] },
+    footStyles: { fontStyle: 'bold', lineWidth: { top: 1.2 }, lineColor: [0, 0, 0] },
+    columnStyles: colStyles,
+    didParseCell: d => { if ((d.section === 'head' || d.section === 'foot') && colStyles[d.column.index] && colStyles[d.column.index].halign) d.cell.styles.halign = colStyles[d.column.index].halign; if (d.section === 'body' && /AGOTADO|OUT OF STOCK|^0 /.test(String(d.row.raw && d.row.raw.join(' ')))) d.cell.styles.fontStyle = 'bold'; }
+  });
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), cd = codoSum(its);
+  if (modo === 'medida') {
+    let y = header('por medida', `Total material: ${fmt(ft)} ft (${piezas(ft)})${cd ? '   Codos: ' + cd : ''}   Trailas: ${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}`);
+    const g = new Map();
+    its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; if (i.qty) o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
+    const arr = sortItems([...g.values()]);
+    TIPOS.filter(tp => arr.some(o => o.tipo === tp)).forEach(tp => {
+      const li = arr.filter(o => o.tipo === tp), c = isCodo(tp), tot = li.reduce((s, o) => s + o.qty, 0);
+      if (y > doc.internal.pageSize.getHeight() - 90) { doc.addPage(); y = M; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setFillColor(233, 233, 233); doc.rect(M, y, W - 2 * M, 16, 'F');
+      doc.text(pdfTxt(tp === 'Recta' ? 'NORMAL' : tp === 'Poly' ? 'POLY' : tp === '90P' ? 'CODOS 90° POLY (½ = UN 45°)' : tp === '45°' ? 'CODOS 45° PUROS' : tp === '45P' ? 'CODOS 45° PUROS POLY' : 'CODOS 90° (½ = UN 45°)'), M + 5, y + 12);
+      tbl(y + 20, ['Medida', c ? 'Codos' : 'Pies', c ? 'Mitades' : 'Piezas', 'Dónde (traila: cantidad)', 'Conteo'],
+        li.map(o => [nom(o), fmt(o.qty), c ? (is45(tp) ? '—' : String(Math.round(o.qty * 2))) : pz(o.qty), o.qty ? o.where.join(' · ') : 'AGOTADO', '']),
+        [`Total ${tp === 'Recta' ? 'normal' : tp === 'Poly' ? 'poly' : tp === '90P' ? 'codos poly' : tp === '45°' ? 'codos 45°' : tp === '45P' ? 'codos 45° poly' : 'codos'}`, fmt(tot), c ? (is45(tp) ? '—' : String(Math.round(tot * 2))) : pz(tot), `${li.length} ${li.length === 1 ? 'medida' : 'medidas'}`, ''],
+        { 0: { cellWidth: 82 }, 1: { halign: 'right', cellWidth: 50 }, 2: { halign: 'right', cellWidth: 50 }, 4: { cellWidth: 50, lineWidth: { left: 0.4, bottom: 0.4 } } });
+      y = doc.lastAutoTable.finalY + 14;
+    });
+  } else {
+    const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
+    ts.forEach((t, k) => {
+      if (k) doc.addPage();
+      const li = sortItems(its.filter(i => i.trailer === t));
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = codoSum(li);
+      const y = header('Traila ' + t, `Total traila: ${fmt(tf)} ft (${piezas(tf)})${tc ? '   Codos: ' + tc : ''}   Medidas: ${li.length}`);
+      tbl(y, ['Medida', 'Tipo', 'Cantidad', 'Piezas', 'Conteo'],
+        li.map(i => [nom(i), i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : i.tipo === '90P' ? 'Codo 90° poly' : i.tipo === '45°' ? 'Codo 45° puro' : i.tipo === '45P' ? 'Codo 45° puro poly' : 'Codo 90°', isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft', is45(i.tipo) ? '—' : isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty), '']),
+        [`Total traila ${t}`, '', `${fmt(tf)} ft${tc ? ' · ' + tc : ''}`, piezas(tf), ''],
+        { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { cellWidth: 60, lineWidth: { left: 0.4, bottom: 0.4 } } });
+    });
+  }
+  const n = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
+    doc.text(pdfTxt('Medidas en pies (1 pieza = 3 ft; .5 = media pieza). Codos 90°: cada mitad es un 45°.'), M, doc.internal.pageSize.getHeight() - 20);
+    doc.text(`${i} / ${n}`, W - M, doc.internal.pageSize.getHeight() - 20, { align: 'right' }); doc.setTextColor(0); }
+  return doc;
+}
+async function compartirPDF(){
+  const b = $('#pv-pdf'), old = b.textContent; b.disabled = true; b.textContent = tr('Creando PDF…');
+  try {
+    const doc = await crearPDF(PV_MODO);
+    const d = new Date(), name = `${LANG === 'en' ? 'inventory' : 'inventario'}-${PV_MODO === 'medida' ? (LANG === 'en' ? 'by-size' : 'por-medida') : (LANG === 'en' ? 'by-trailer' : 'por-traila')}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.pdf`;
+    const blob = doc.output('blob'); const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+    } else {
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    $('#pv-note').textContent = tr('PDF listo ✓');
+  } catch (e) {
+    console.error(e); $('#pv-note').textContent = tr('No se pudo crear el PDF. Revise su internet y vuelva a intentarlo.');
+  } finally { b.disabled = false; b.textContent = old; }
+}
+$('#pv-pdf').onclick = compartirPDF;
+
+$('#pv-print').onclick = lanzarImpresion;
+$('#pv-close').onclick = () => { $('#print-view').hidden = true; };
+let autoPrint = (location.hash.match(/^#imprimir-(medida|traila)$/) || [])[1] || null;
+function tryAutoPrint(){
+  if (!autoPrint || !loaded || !ITEMS.length) return;
+  const m = autoPrint; autoPrint = null; history.replaceState(null, '', location.pathname);
+  imprimir(m); setTimeout(lanzarImpresion, 400);
+}
+$('#pr-medida').onclick = () => imprimir('medida');
+$('#pr-traila').onclick = () => imprimir('traila');
+
+let META = null, applying = false; const DONE = new Set();
+function applyUpdates(){
+  if (SOLO || applying || !META || !loaded || !ITEMS.length) return;
+  const U = (window.UPDS || []).find(u => !META[u.id] && !DONE.has(u.id));
+  if (!U) return;
+  applying = true; DONE.add(U.id);
+  const changes = mergeRows(U.rows).map(([t, tp, p, e, q]) => ({ id: docId(t, tp, p, e), trailer: t, tipo: tp, pipa: p, esp: e, set: q }));
+  const ts = [...new Set(U.rows.map(r => r[0]))].join(' y ');
+  store.write(changes, { trailer: ts, tipo: '', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'hoja', flag: U.id })
+    .catch(showError).finally(() => { applying = false; });
+}
+function render(){ renderWho(); renderTrailer(); renderBuscar(); renderTotales(); renderMovs(); }
+const ALLV = ['trailer', 'buscar', 'totales', 'importar', 'historial'];
+const VIEWS = SOLO ? ['buscar', 'totales'] : ALLV;
+if (SOLO) ALLV.filter(k => !VIEWS.includes(k)).forEach(k => { $('#tab-' + k).remove(); $('#view-' + k).hidden = true; $('#view-' + k).style.display = 'none'; });
+function show(v){
+  st.view = v; save();
+  VIEWS.forEach(k => { const el = $('#view-' + k); el.hidden = k !== v; el.style.display = k === v ? 'flex' : 'none'; $('#tab-' + k).setAttribute('aria-selected', k === v); });
+}
+VIEWS.forEach(k => { $('#tab-' + k).onclick = () => show(k); });
+
+const setStatus = meta => {
+  const el = $('#status');
+  if (store.mode === 'local') { el.className = 'status off'; el.innerHTML = '<span class="dot"></span>Solo en este teléfono'; return; }
+  const off = !navigator.onLine || (meta && meta.fromCache);
+  el.className = 'status' + (off ? ' off' : '');
+  el.innerHTML = '<span class="dot"></span>' + (off ? 'Sin conexión · los cambios se envían al volver la señal' : (meta && meta.hasPendingWrites ? 'Enviando cambios…' : 'Conectado · datos compartidos'));
+};
+const timer = setTimeout(() => { if (!loaded) { $('#status').className = 'status off'; $('#status').innerHTML = '<span class="dot"></span>Tardando en cargar… revise su internet'; } }, 10000);
+store.onItems((items, meta) => { setTimeout(tryAutoPrint, 0); loaded = true; clearTimeout(timer); ITEMS = items.map(i => ({ ...i, qty: Number(i.qty) || 0, trailer: String(i.trailer) })); setStatus(meta); render(); if (!meta || !meta.fromCache) { migrateT2(); applyUpdates(); } }, showError);
+store.onMeta(m => { META = m; applyUpdates(); });
+store.onMovs(m => { MOVS = m; renderMovs(); }, err => console.error(err));
+window.addEventListener('online', () => setStatus()); window.addEventListener('offline', () => setStatus({ fromCache: true }));
+show(VIEWS.includes(st.view) ? st.view : VIEWS[0]);
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>
