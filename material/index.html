@@ -131,6 +131,14 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
 .med .pz{display:block;font:500 .78rem var(--body);color:var(--muted);margin-top:2px}
 .tbadge.codo{background:var(--accent);color:var(--accent-fg)}
 .polytag{font-weight:600;color:var(--accent)}
+.tabs button{font-size:.82rem;padding:9px 2px}
+textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);width:100%;min-width:0;resize:vertical}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+.chk input{margin-top:3px;width:18px;height:18px}
+.imp td,.imp th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.imp{width:100%;border-collapse:collapse;font-size:.92rem}
+.imp .up{color:var(--plus);font-weight:600} .imp .dn{color:var(--minus);font-weight:600}
+.err{color:var(--minus);font-size:.9rem;margin:0}
 </style>
 </head>
 <body>
@@ -152,6 +160,7 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
   <div class="tabs" role="tablist">
     <button id="tab-trailer" role="tab" aria-selected="true">Trailas</button>
     <button id="tab-totales" role="tab" aria-selected="false">Totales</button>
+    <button id="tab-importar" role="tab" aria-selected="false">Importar</button>
     <button id="tab-historial" role="tab" aria-selected="false">Historial</button>
   </div>
 
@@ -185,6 +194,18 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
     <div class="sum" id="tot-sum"></div>
     <div class="legend-row"><span class="lz">Agotado (0)</span><span class="ll">Quedan 30 pies o menos (5 codos 90° o menos)</span></div>
     <div class="list tot" id="totales"></div>
+  </main>
+
+  <main id="view-importar" hidden style="flex-direction:column;gap:12px">
+    <div class="card">
+      <h3>Importar una hoja</h3>
+      <p class="note">1. Toque <b>Copiar mensaje para Claude</b>. 2. En Claude, pegue el mensaje y adjunte la foto de la hoja. 3. Copie la respuesta de Claude y péguela aquí abajo.</p>
+      <button class="btn ghost" id="imp-prompt" type="button">Copiar mensaje para Claude</button>
+      <textarea id="imp-text" rows="9" placeholder="TRAILA 61&#10;16 x 4 = 24&#10;POLY&#10;10 x 2 = 5.5&#10;CODOS 90&#10;3 x 2 = 3&#10;CODOS 45&#10;3 x 2 = 2" aria-label="Texto de la hoja"></textarea>
+      <label class="chk"><input type="checkbox" id="imp-zero" checked> Poner en 0 lo que esa traila tenga y no aparezca en la hoja</label>
+      <button class="btn" id="imp-check" type="button">Revisar cambios</button>
+    </div>
+    <div id="imp-res" style="display:flex;flex-direction:column;gap:12px"></div>
   </main>
 
   <main id="view-historial" hidden style="flex-direction:column;gap:12px">
@@ -473,6 +494,7 @@ function renderMovs(){
   $('#movs').innerHTML = MOVS.length ? MOVS.map(m => {
     const ms = m.t && (m.t.toMillis ? m.t.toMillis() : m.t.ms);
     if (m.tipo2 === 'poly2') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Traila 2 marcada toda como (poly)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
+    if (m.tipo2 === 'importar') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Hoja importada: trailas ${esc(m.trailer)} (${m.n || ''} cambios)</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
     if (m.tipo2 === 'hoja') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Hojas agregadas: trailas ${esc(m.trailer)}</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
     if (m.tipo2 === 'carga') return `<div class="mov"><div class="d pos">✓</div><div class="t1">Carga inicial de las hojas</div><div class="t2">${esc(m.quien || '')} · ${ago(ms)}</div></div>`;
     const d = m.delta || 0;
@@ -497,6 +519,89 @@ function migrateT2(){
   store.write(changes, { trailer: '2', tipo: 'Poly', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'poly2' })
     .catch(showError).finally(() => { migrating = false; });
 }
+
+// ---------------- importar ----------------
+const PROMPT = `Lee la foto de esta hoja de inventario de material de aislación y devuélveme SOLO el texto en este formato exacto, sin explicaciones:
+
+TRAILA <número>
+<pipa> x <espesor> = <pies>
+POLY
+<pipa> x <espesor> = <pies>
+CODOS 90
+<pipa> x <espesor> = <cantidad>
+CODOS 45
+<pipa> x <espesor> = <cantidad>
+
+Reglas:
+- Una línea por medida. Usa fracciones así: 1 1/2, 3 1/2, 3/4.
+- Las cantidades son pies; .5 es media pieza (ej. 4.5).
+- Pon POLY, CODOS 90 o CODOS 45 solo si la hoja tiene esas secciones.
+- Si un número no se lee bien, ponle (?) al final de la línea.
+- Si hay varias trailas en la foto, repite TRAILA <número> para cada una.`;
+$('#imp-prompt').onclick = async () => {
+  const b = $('#imp-prompt');
+  try { await navigator.clipboard.writeText(PROMPT); b.textContent = 'Copiado ✓ — péguelo en Claude con la foto'; }
+  catch (e) { $('#imp-text').value = PROMPT; $('#imp-text').select(); b.textContent = 'Seleccione y copie el texto de abajo'; }
+};
+const normFrac = s => s.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/\s+/g, ' ').trim();
+const toNum = s => { s = normFrac(String(s)).replace(',', '.'); let t = 0; for (const p of s.split(' ')) { if (!p) continue; if (p.includes('/')) { const [a, b] = p.split('/').map(Number); if (!b) return NaN; t += a / b; } else { const v = Number(p); if (isNaN(v)) return NaN; t += v; } } return t; };
+const canonM = x => { const w = Math.floor(x + 1e-9), r = Math.round((x - w) * 4) / 4; const fr = r === 0.25 ? '1/4' : r === 0.5 ? '1/2' : r === 0.75 ? '3/4' : ''; return w ? (fr ? `${w} ${fr}` : String(w)) : (fr || '0'); };
+function parseHoja(text){
+  const out = new Map(), errs = [], dudas = []; let tr = null, tipo = 'Recta', half = false;
+  text.split(/\r?\n/).forEach((raw, n) => {
+    let line = raw.replace(/[*_`#]/g, ' ').trim(); if (!line) return;
+    const up = line.toUpperCase();
+    let m = up.match(/^TRAIL[AE]R?\s*N?[º°.]?\s*([\w-]+)/);
+    if (m) { tr = m[1]; tipo = 'Recta'; half = false; return; }
+    if (/^POLY/.test(up)) { tipo = 'Poly'; half = false; return; }
+    if (/^(NORMAL|RECT)/.test(up)) { tipo = 'Recta'; half = false; return; }
+    if (/^CODOS?\s*90/.test(up) || /^90/.test(up) && !/X/.test(up)) { tipo = '90°'; half = false; return; }
+    if (/^CODOS?\s*45/.test(up) || /^45/.test(up) && !/X/.test(up)) { tipo = '90°'; half = true; return; }
+    const duda = /\(\?\)|\?/.test(line); line = line.replace(/\(\?\)|\?/g, '');
+    m = normFrac(line).match(/^(.+?)\s*[xX×]\s*(.+?)\s*[=:\-–]\s*([\d.,]+(?:\s+\d+\/\d+)?)\s*(ft|pies)?/i);
+    if (!m) { errs.push(`Línea ${n + 1}: no entendí “${raw.trim()}”`); return; }
+    if (!tr) { errs.push(`Línea ${n + 1}: falta “TRAILA número” antes de las medidas`); return; }
+    const pv = toNum(m[1]), ev = toNum(m[2]); let q = toNum(m[3]);
+    if (!(pv > 0) || !(ev > 0) || !(q >= 0)) { errs.push(`Línea ${n + 1}: números inválidos en “${raw.trim()}”`); return; }
+    if (half) q = q / 2;
+    const pipa = canonM(pv), esp = canonM(ev), id = docId(tr, tipo, pipa, esp);
+    const o = out.get(id) || { id, trailer: tr, tipo, pipa, esp, qty: 0 };
+    o.qty += q; out.set(id, o);
+    if (duda) dudas.push(`#${tr} ${pipa} x ${esp}${tipo === 'Poly' ? ' (poly)' : tipo === '90°' ? ' codo' : ''}`);
+  });
+  return { rows: [...out.values()], errs, dudas };
+}
+let IMP = null;
+$('#imp-check').onclick = () => {
+  const { rows, errs, dudas } = parseHoja($('#imp-text').value);
+  const res = $('#imp-res');
+  if (!rows.length) { res.innerHTML = `<div class="card"><p class="err">${errs.length ? errs.map(esc).join('<br>') : 'Pegue primero el texto de la hoja.'}</p></div>`; IMP = null; return; }
+  const trs = [...new Set(rows.map(r => r.trailer))];
+  const zero = $('#imp-zero').checked;
+  const cur = new Map(ITEMS.map(i => [i.id, i]));
+  const changes = [];
+  rows.forEach(r => { const a = cur.get(r.id); const antes = a ? a.qty : 0; if (antes !== r.qty || !a) changes.push({ ...r, antes }); });
+  if (zero) ITEMS.filter(i => trs.includes(String(i.trailer)) && !rows.some(r => r.id === i.id) && i.qty).forEach(i => changes.push({ id: i.id, trailer: i.trailer, tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, antes: i.qty }));
+  IMP = { changes, trs };
+  const lab = c => `${esc(c.pipa)} x ${esc(c.esp)}${c.tipo === 'Poly' ? ' <span class="polytag">(poly)</span>' : c.tipo === '90°' ? ' <span class="tbadge codo">Codo 90°</span>' : ''}`;
+  res.innerHTML = `<div class="card"><h3>Trailas ${trs.map(t => '#' + esc(t)).join(', ')} · ${changes.length} cambios</h3>
+    ${errs.length ? `<p class="err">${errs.map(esc).join('<br>')}</p>` : ''}
+    ${dudas.length ? `<p class="note">Revise (se marcaron con ?): ${dudas.map(esc).join(', ')}</p>` : ''}
+    ${changes.length ? `<div class="tblbox" style="overflow-x:auto"><table class="imp"><thead><tr><th>Traila</th><th>Medida</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>
+      ${changes.map(c => `<tr><td>#${esc(c.trailer)}</td><td>${lab(c)}</td><td>${fmt(c.antes)}</td><td class="${c.qty > c.antes ? 'up' : 'dn'}">${fmt(c.qty)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <button class="btn" id="imp-apply" type="button">Aplicar ${changes.length} cambios</button>` : '<p class="note">No hay cambios: el inventario ya tiene esos números.</p>'}</div>`;
+  const ap = $('#imp-apply');
+  if (ap) ap.onclick = () => {
+    if (!requireName()) return;
+    const ch = IMP.changes.map(c => ({ id: c.id, trailer: c.trailer, tipo: c.tipo, pipa: c.pipa, esp: c.esp, set: c.qty }));
+    ap.disabled = true; ap.textContent = 'Aplicando…';
+    store.write(ch, { trailer: IMP.trs.join(', '), tipo: '', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien, tipo2: 'importar', n: ch.length })
+      .then(() => { res.innerHTML = `<div class="card"><h3>Listo ✓</h3><p class="note">Se actualizaron ${ch.length} medidas en las trailas ${IMP.trs.map(t => '#' + esc(t)).join(', ')}.</p></div>`; $('#imp-text').value = ''; })
+      .catch(err => { ap.disabled = false; ap.textContent = 'Aplicar cambios'; showError(err); });
+  };
+};
+
 let META = null, applying = false; const DONE = new Set();
 function applyUpdates(){
   if (applying || !META || !loaded || !ITEMS.length) return;
@@ -509,7 +614,7 @@ function applyUpdates(){
     .catch(showError).finally(() => { applying = false; });
 }
 function render(){ renderWho(); renderTrailer(); renderTotales(); renderMovs(); }
-const VIEWS = ['trailer', 'totales', 'historial'];
+const VIEWS = ['trailer', 'totales', 'importar', 'historial'];
 function show(v){
   st.view = v; save();
   VIEWS.forEach(k => { const el = $('#view-' + k); el.hidden = k !== v; el.style.display = k === v ? 'flex' : 'none'; $('#tab-' + k).setAttribute('aria-selected', k === v); });
