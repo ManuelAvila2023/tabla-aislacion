@@ -202,7 +202,7 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 
   <main id="view-buscar" hidden style="flex-direction:column;gap:12px">
     <form id="b-form" class="brow">
-      <input type="search" id="bq" placeholder="Ej. 2x2, 1x1 1/2 o solo 2" aria-label="Medida a buscar" autocomplete="off">
+      <input type="search" id="bq" placeholder="Ej. 2x2, 3x2 poly, poly o codos" aria-label="Medida a buscar" autocomplete="off">
       <button class="btn" type="submit">Buscar</button>
     </form>
     <div id="bres" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -628,12 +628,25 @@ $('#imp-check').onclick = () => {
 // ---------------- buscar ----------------
 function renderBuscar(){
   const box = $('#bres'); const raw = (st.bq || '').trim();
-  if (!raw) { box.innerHTML = '<div class="card"><p class="note">Escriba una medida (pipa x espesor), por ejemplo 2x2, para ver en qué trailas está y cuánto hay. Escriba solo la pipa, por ejemplo 2, para ver todos sus espesores.</p></div>'; return; }
-  const parts = normFrac(raw.toLowerCase()).split(/\s*[x×*]\s*/).filter(Boolean);
+  if (!raw) { box.innerHTML = '<div class="card"><p class="note">Escriba una medida (pipa x espesor), por ejemplo 2x2, para ver en qué trailas está y cuánto hay. Escriba solo la pipa, por ejemplo 2, para ver todos sus espesores. Escriba <b>poly</b> para ver todo el poly, <b>3x2 poly</b> para una medida de poly, o <b>codos</b> para ver todos los codos.</p></div>'; return; }
+  const wantPoly = /poly|poli/i.test(raw), wantCodo = /codo|90|45/i.test(raw) && !/x/i.test(raw.replace(/poly|poli/ig, ''));
+  const rest = raw.replace(/\(?\s*(poly|poli)\s*\)?/ig, '').replace(/codos?/ig, '').trim();
+  if (!rest || wantCodo && !/\d\s*[x×*]/i.test(rest)) {
+    const sel = ITEMS.filter(i => wantPoly ? i.tipo === 'Poly' : isCodo(i.tipo));
+    if (!sel.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${wantPoly ? 'material poly' : 'codos'} en ninguna traila.</p></div>`; return; }
+    const g = new Map(); sel.forEach(i => { const k = `${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { pipa: i.pipa, esp: i.esp, tipo: i.tipo, list: [] }); g.get(k).list.push(i); });
+    const arr = [...g.values()].sort((a, b) => (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
+    const T = sel.reduce((s, i) => s + i.qty, 0);
+    box.innerHTML = `<div class="card"><div class="bhero"><div class="t">${wantPoly ? 'Todo el poly' : 'Todos los codos 90°'}</div><div class="n">${cant(sel[0].tipo, T)}<small>${wantPoly ? piezas(T) : mitades(T)} · ${arr.length} medidas</small></div></div></div>` +
+      `<div class="list tot">` + arr.map(o => { const t = o.list.reduce((s, i) => s + i.qty, 0); const lvl = t === 0 ? ' st-zero' : t <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
+        return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${badge(o.tipo)}</div><div class="big">${fmt(t)}<small class="ft">${isCodo(o.tipo) ? 'codos' : 'pies'}</small></div><div class="where">${o.list.filter(i => i.qty).map(i => `#${esc(i.trailer)}: ${fmt(i.qty)}`).join('<span aria-hidden="true">·</span>') || 'Sin material'}</div></div>`; }).join('') + `</div>`;
+    return;
+  }
+  const parts = normFrac(rest.toLowerCase()).split(/\s*[x×*]\s*/).filter(Boolean);
   const pv = toNum(parts[0]), ev = parts[1] !== undefined ? toNum(parts[1]) : null;
   if (!(pv > 0) || (ev !== null && !(ev > 0))) { box.innerHTML = '<div class="card"><p class="err">No entendí la medida. Escríbala como 2x2, 1x1 1/2 o solo 2.</p></div>'; return; }
   const pipa = canonM(pv), esp = ev !== null ? canonM(ev) : null;
-  const found = ITEMS.filter(i => i.pipa === pipa && (esp === null || i.esp === esp));
+  const found = ITEMS.filter(i => i.pipa === pipa && (esp === null || i.esp === esp) && (!wantPoly || i.tipo === 'Poly'));
   if (!found.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${esc(pipa)}${esp ? ' x ' + esc(esp) : '"'} en ninguna traila.</p></div>`; return; }
   const groups = new Map();
   found.forEach(i => { const k = `${i.esp}|${i.tipo}`; if (!groups.has(k)) groups.set(k, { esp: i.esp, tipo: i.tipo, list: [] }); groups.get(k).list.push(i); });
