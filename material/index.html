@@ -149,6 +149,7 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 .bloc b{font:700 1.15rem var(--display)} .bloc span{font-size:.85rem;color:var(--muted)}
 .bloc button{all:unset;cursor:pointer;font:600 1rem var(--body);color:var(--accent);text-decoration:underline}
 .card.st-zero{border-color:var(--minus);background:var(--minus-soft)} .card.st-low{border-color:#e0a800;background:var(--warn-soft)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -212,6 +213,14 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
     <input type="search" id="q" placeholder="Buscar medida, ej. 2x1 1/2" aria-label="Buscar medida" autocomplete="off">
     <div class="sum" id="tot-sum"></div>
     <div class="legend-row"><span class="lz">Agotado (0)</span><span class="ll">Quedan 30 pies o menos (5 codos 90° o menos)</span></div>
+    <div class="card" style="gap:8px">
+      <h3>Reporte</h3>
+      <div class="seg2">
+        <button class="btn" id="rep-medida" type="button">Por medida</button>
+        <button class="btn ghost" id="rep-traila" type="button">Por traila</button>
+      </div>
+      <p class="note" id="rep-msg">Se copia en texto para pegar en WhatsApp o correo. Si hay algo escrito en el buscador, el reporte solo incluye esas medidas.</p>
+    </div>
     <div class="list tot" id="totales"></div>
   </main>
 
@@ -248,7 +257,7 @@ const num = s => String(s).split(' ').reduce((t, p) => t + (p.includes('/') ? p.
 const TIPOS = ['Recta', 'Poly', '90°', '45°'];
 const STEP = 3; // pies por tramo
 const LOW = 30; // pies: amarillo
-const fmt = n => (Math.round(n * 10) / 10).toLocaleString('es');
+const fmt = n => (Math.round(n * 10) / 10).toLocaleString('es-US');
 const piezas = ft => { const h = Math.round(ft / 1.5); const w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 piezas' : `${w ? w : ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'pieza' : 'piezas'}`; };
 const isCodo = tp => tp === '90°' || tp === '45°';
 const TLABEL = { 'Recta': 'Recto', 'Poly': 'Poly', '90°': 'Codo 90°', '45°': 'Codo 45°' };
@@ -667,6 +676,51 @@ $('#b-form').addEventListener('submit', e => { e.preventDefault(); st.bq = $('#b
 $('#bq').addEventListener('input', e => { st.bq = e.target.value; renderBuscar(); });
 $('#bres').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; st.trailer = b.dataset.t; save(); show('trailer'); render(); });
 st.bq = ls.get(KEY + 'bq', ''); $('#bq').value = st.bq;
+
+
+// ---------------- reporte ----------------
+function reporte(modo){
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  let its = ITEMS.filter(i => i.qty > 0);
+  if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  const fecha = new Date().toLocaleString('es', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const nombre = o => `${o.pipa} x ${o.esp}${o.tipo === 'Poly' ? ' (poly)' : isCodo(o.tipo) ? ' codo 90°' : ''}`;
+  const qty = o => isCodo(o.tipo) ? codos(o.qty) : `${fmt(o.qty)} ft`;
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = its.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const L = [`INVENTARIO DE MATERIAL`, fecha + (quien ? ` · ${quien}` : ''), `Total: ${fmt(ft)} ft (${piezas(ft)})${cd ? ` · ${codos(cd)}` : ''}`, ''];
+  if (modo === 'medida') {
+    const g = new Map();
+    its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
+    const arr = sortItems([...g.values()]); let prev = null;
+    arr.forEach(o => {
+      if (o.tipo !== prev) { if (prev !== null) L.push(''); L.push(`== ${o.tipo === 'Recta' ? 'NORMAL' : o.tipo === 'Poly' ? 'POLY' : 'CODOS 90° (½ = un 45°)'} ==`); prev = o.tipo; }
+      L.push(`${nombre(o)} — ${qty(o)}${o.where.length > 1 ? `  (${o.where.join(', ')})` : `  (${o.where[0]})`}`);
+    });
+  } else {
+    const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b));
+    ts.forEach(t => {
+      const li = sortItems(its.filter(i => i.trailer === t));
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = li.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+      L.push(`== TRAILA ${t} — ${fmt(tf)} ft${tc ? ` · ${codos(tc)}` : ''} ==`);
+      li.forEach(i => L.push(`${nombre(i)} — ${qty(i)}`));
+      L.push('');
+    });
+  }
+  const agot = new Map();
+  ITEMS.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; agot.set(k, { i, t: (agot.get(k)?.t || 0) + i.qty }); });
+  const sin = [...agot.values()].filter(x => x.t === 0 && (!q || `${x.i.pipa}x${x.i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q))).map(x => nombre(x.i));
+  if (sin.length) { L.push(''); L.push(`AGOTADO: ${sin.join(', ')}`); }
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function enviarReporte(modo){
+  const txt = reporte(modo), msg = $('#rep-msg');
+  if (navigator.share) { try { await navigator.share({ title: 'Inventario de material', text: txt }); msg.textContent = 'Reporte listo ✓'; return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(txt); msg.textContent = 'Reporte copiado ✓ — péguelo en WhatsApp o en el correo.'; }
+  catch (e) { msg.innerHTML = '<textarea rows="10" readonly style="width:100%"></textarea>'; const ta = msg.querySelector('textarea'); ta.value = txt; ta.select(); }
+}
+$('#rep-medida').onclick = () => enviarReporte('medida');
+$('#rep-traila').onclick = () => enviarReporte('traila');
 
 let META = null, applying = false; const DONE = new Set();
 function applyUpdates(){
