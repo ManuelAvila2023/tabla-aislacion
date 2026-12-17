@@ -296,8 +296,8 @@ header .who{white-space:nowrap}
 <div id="print-view" hidden>
   <div class="pv-bar">
     <button class="btn ghost" id="pv-close" type="button">✕ Cerrar</button>
-    <button class="btn" id="pv-print" type="button">🖨 Imprimir / PDF</button>
-    <a class="btn" id="pv-safari" href="#" target="_blank" rel="noopener" hidden>Abrir en Safari para imprimir</a>
+    <button class="btn" id="pv-pdf" type="button">📄 Compartir PDF</button>
+    <button class="btn ghost" id="pv-print" type="button">🖨 Imprimir</button>
   </div>
   <p class="pv-note" id="pv-note"></p>
   <div id="print-area"></div>
@@ -398,6 +398,10 @@ const EN_RULES = [
   [/Revise las hojas y toque “Imprimir \/ PDF”\. En iPhone, para PDF: Compartir → Guardar en Archivos\./g, 'Check the sheets and tap “Print / PDF”. On iPhone, for PDF: Share → Save to Files.'],
   [/En la app instalada el teléfono a veces no deja imprimir\. Si “Imprimir \/ PDF” no hace nada, toque “Abrir en Safari para imprimir”\./g, 'In the installed app the phone sometimes does not allow printing. If “Print / PDF” does nothing, tap “Open in Safari to print”.'],
   [/Abrir en Safari para imprimir/g, 'Open in Safari to print'],
+  [/Toque “Compartir PDF”: se crea el PDF y se abre el menú del teléfono para imprimir, guardar o mandarlo por WhatsApp o correo\./g, 'Tap “Share PDF”: the PDF is created and the phone menu opens to print, save, or send it by WhatsApp or email.'],
+  [/📄 Compartir PDF/g, '📄 Share PDF'], [/🖨 Imprimir$/g, '🖨 Print'], [/Creando PDF…/g, 'Creating PDF…'], [/PDF listo/g, 'PDF ready'],
+  [/No se pudo crear el PDF\. Revise su internet y vuelva a intentarlo\./g, 'Could not create the PDF. Check your internet and try again.'],
+  [/^Tipo$/g, 'Type'],
   [/Imprimir \/ PDF/g, 'Print / PDF'],
   [/✕ Cerrar/g, '✕ Close'],
   [/INVENTARIO DE MATERIAL/g, 'MATERIAL INVENTORY'],
@@ -1012,11 +1016,7 @@ function imprimir(modo){
   PV_MODO = modo;
   $('#print-area').innerHTML = hojas(modo);
   $('#print-view').hidden = false; window.scrollTo(0, 0);
-  const sf = $('#pv-safari');
-  if (instalada()) {
-    sf.hidden = false; sf.href = location.origin + location.pathname + '#imprimir-' + modo;
-    $('#pv-note').textContent = 'En la app instalada el teléfono a veces no deja imprimir. Si “Imprimir / PDF” no hace nada, toque “Abrir en Safari para imprimir”.';
-  } else { sf.hidden = true; $('#pv-note').textContent = 'Revise las hojas y toque “Imprimir / PDF”. En iPhone, para PDF: Compartir → Guardar en Archivos.'; }
+  $('#pv-note').textContent = 'Toque “Compartir PDF”: se crea el PDF y se abre el menú del teléfono para imprimir, guardar o mandarlo por WhatsApp o correo.';
 }
 function lanzarImpresion(){
   document.body.classList.add('printing');
@@ -1024,6 +1024,97 @@ function lanzarImpresion(){
   window.addEventListener('afterprint', done);
   setTimeout(() => { try { window.print(); } catch (e) { done(); } setTimeout(done, 3000); }, 60);
 }
+
+// ---------------- PDF ----------------
+const loadScript = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('load ' + src)); document.head.appendChild(s); });
+let pdfLibs = null;
+const getPdfLibs = () => pdfLibs || (pdfLibs = loadScript('../libs/jspdf.umd.min.js')
+  .then(() => loadScript('../libs/jspdf.plugin.autotable.min.js'))
+  .catch(e => { pdfLibs = null; throw e; }));
+const pdfTxt = t => tr(String(t)).replace(/[“”]/g, '"').replace(/✓/g, '');
+async function crearPDF(modo){
+  await getPdfLibs();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+  const W = doc.internal.pageSize.getWidth(), M = 36;
+  const q = st.q.toLowerCase().replace(/\s+/g, '');
+  let its = ITEMS.slice();
+  if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
+  const fecha = new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const nom = o => `${o.pipa} x ${o.esp}${o.tipo === 'Poly' ? ' (poly)' : ''}`;
+  const pz = n => piezas(n).replace(/ piezas?/, '');
+  const header = (titulo, resumen) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(pdfTxt('INVENTARIO DE MATERIAL' + (titulo ? ' — ' + titulo.toUpperCase() : '')), M, M + 6);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text(pdfTxt(fecha + (quien ? ' · Preparó: ' + quien : '')), M, M + 22);
+    doc.text(pdfTxt(q ? 'Filtro: ' + st.q : 'Todas las medidas'), W - M, M + 22, { align: 'right' });
+    doc.setLineWidth(1.2); doc.line(M, M + 27, W - M, M + 27);
+    doc.setFontSize(10); doc.text(pdfTxt(resumen), M, M + 42);
+    return M + 52;
+  };
+  const tbl = (y, head, body, foot, colStyles) => doc.autoTable({
+    startY: y, head: [head.map(pdfTxt)], body: body.map(r => r.map(pdfTxt)), foot: foot ? [foot.map(pdfTxt)] : undefined, margin: { left: M, right: M },
+    theme: 'plain', styles: { fontSize: 9, cellPadding: 3, lineColor: [170, 170, 170], lineWidth: { bottom: 0.4 } },
+    headStyles: { fontStyle: 'bold', fontSize: 8, lineWidth: { bottom: 1.2 }, lineColor: [0, 0, 0] },
+    footStyles: { fontStyle: 'bold', lineWidth: { top: 1.2 }, lineColor: [0, 0, 0] },
+    columnStyles: colStyles,
+    didParseCell: d => { if ((d.section === 'head' || d.section === 'foot') && colStyles[d.column.index] && colStyles[d.column.index].halign) d.cell.styles.halign = colStyles[d.column.index].halign; if (d.section === 'body' && /AGOTADO|OUT OF STOCK|^0 /.test(String(d.row.raw && d.row.raw.join(' ')))) d.cell.styles.fontStyle = 'bold'; }
+  });
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), cd = its.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  if (modo === 'medida') {
+    let y = header('por medida', `Total material: ${fmt(ft)} ft (${piezas(ft)})${cd ? '   Codos: ' + codos(cd) : ''}   Trailas: ${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}`);
+    const g = new Map();
+    its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; if (i.qty) o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
+    const arr = sortItems([...g.values()]);
+    TIPOS.filter(tp => arr.some(o => o.tipo === tp)).forEach(tp => {
+      const li = arr.filter(o => o.tipo === tp), c = isCodo(tp), tot = li.reduce((s, o) => s + o.qty, 0);
+      if (y > doc.internal.pageSize.getHeight() - 90) { doc.addPage(); y = M; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setFillColor(233, 233, 233); doc.rect(M, y, W - 2 * M, 16, 'F');
+      doc.text(pdfTxt(tp === 'Recta' ? 'NORMAL' : tp === 'Poly' ? 'POLY' : 'CODOS 90° (½ = UN 45°)'), M + 5, y + 12);
+      tbl(y + 20, ['Medida', c ? 'Codos' : 'Pies', c ? 'Mitades' : 'Piezas', 'Dónde (traila: cantidad)', 'Conteo'],
+        li.map(o => [nom(o), fmt(o.qty), c ? String(Math.round(o.qty * 2)) : pz(o.qty), o.qty ? o.where.join(' · ') : 'AGOTADO', '']),
+        [`Total ${tp === 'Recta' ? 'normal' : tp === 'Poly' ? 'poly' : 'codos'}`, fmt(tot), c ? String(Math.round(tot * 2)) : pz(tot), `${li.length} medidas`, ''],
+        { 0: { cellWidth: 82 }, 1: { halign: 'right', cellWidth: 50 }, 2: { halign: 'right', cellWidth: 50 }, 4: { cellWidth: 50, lineWidth: { left: 0.4, bottom: 0.4 } } });
+      y = doc.lastAutoTable.finalY + 14;
+    });
+  } else {
+    const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
+    ts.forEach((t, k) => {
+      if (k) doc.addPage();
+      const li = sortItems(its.filter(i => i.trailer === t));
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = li.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+      const y = header('Traila ' + t, `Total traila: ${fmt(tf)} ft (${piezas(tf)})${tc ? '   Codos: ' + codos(tc) : ''}   Medidas: ${li.length}`);
+      tbl(y, ['Medida', 'Tipo', 'Cantidad', 'Piezas', 'Conteo'],
+        li.map(i => [nom(i), i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : 'Codo 90°', isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft', isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty), '']),
+        [`Total traila ${t}`, '', `${fmt(tf)} ft${tc ? ' · ' + fmt(tc) + ' codos' : ''}`, piezas(tf), ''],
+        { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { cellWidth: 60, lineWidth: { left: 0.4, bottom: 0.4 } } });
+    });
+  }
+  const n = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
+    doc.text(pdfTxt('Medidas en pies (1 pieza = 3 ft; .5 = media pieza). Codos 90°: cada mitad es un 45°.'), M, doc.internal.pageSize.getHeight() - 20);
+    doc.text(`${i} / ${n}`, W - M, doc.internal.pageSize.getHeight() - 20, { align: 'right' }); doc.setTextColor(0); }
+  return doc;
+}
+async function compartirPDF(){
+  const b = $('#pv-pdf'), old = b.textContent; b.disabled = true; b.textContent = tr('Creando PDF…');
+  try {
+    const doc = await crearPDF(PV_MODO);
+    const d = new Date(), name = `${LANG === 'en' ? 'inventory' : 'inventario'}-${PV_MODO === 'medida' ? (LANG === 'en' ? 'by-size' : 'por-medida') : (LANG === 'en' ? 'by-trailer' : 'por-traila')}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.pdf`;
+    const blob = doc.output('blob'); const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+    } else {
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    $('#pv-note').textContent = tr('PDF listo ✓');
+  } catch (e) {
+    console.error(e); $('#pv-note').textContent = tr('No se pudo crear el PDF. Revise su internet y vuelva a intentarlo.');
+  } finally { b.disabled = false; b.textContent = old; }
+}
+$('#pv-pdf').onclick = compartirPDF;
+
 $('#pv-print').onclick = lanzarImpresion;
 $('#pv-close').onclick = () => { $('#print-view').hidden = true; };
 let autoPrint = (location.hash.match(/^#imprimir-(medida|traila)$/) || [])[1] || null;
