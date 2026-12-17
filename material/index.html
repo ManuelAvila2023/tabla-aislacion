@@ -128,6 +128,7 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
 .dhead.st-zero{background:var(--minus-soft);color:var(--minus)} .dhead.st-low{background:var(--warn-soft);color:var(--warn-fg)}
 
 .tbadge{display:inline-block;margin-left:8px;font:600 .72rem var(--body);padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:var(--fg);vertical-align:middle}
+.med .pz{display:block;font:500 .78rem var(--body);color:var(--muted);margin-top:2px}
 </style>
 </head>
 <body>
@@ -206,6 +207,7 @@ const TIPOS = ['Recta', 'Poly', '90°', '45°'];
 const STEP = 3; // pies por tramo
 const LOW = 30; // pies: amarillo
 const fmt = n => (Math.round(n * 10) / 10).toLocaleString('es');
+const piezas = ft => { const h = Math.round(ft / 1.5); const w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 piezas' : `${w ? w : ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'pieza' : 'piezas'}`; };
 const docId = (t, tp, p, e) => `${t}_${tp}_${p}x${e}`.replace(/\//g, '-').replace(/ /g, '_').replace('°', 'g');
 const medida = it => `${it.pipa} x ${it.esp}`;
 const KEY = 'mat-';
@@ -358,7 +360,7 @@ function renderTrailer(){
   else box.innerHTML = list.map(it => {
     const ed = st.editing === it.id;
     return `<div class="row" data-id="${esc(it.id)}">
-      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="let">pies</span></div>
+      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="pz">${piezas(it.qty)}</span></div>
       <div class="ctl">
         <button class="m" type="button" data-act="minus" aria-label="Restar ${STEP} pies" ${it.qty > 0 ? '' : 'disabled'}>−</button>
         <button class="qty ${it.qty ? '' : 'zero'}" type="button" data-act="edit" aria-label="Cambiar cantidad">${fmt(it.qty)}</button>
@@ -366,12 +368,14 @@ function renderTrailer(){
       </div>
       ${ed ? `<div class="edit">
         <input type="number" inputmode="decimal" min="0" step="0.5" value="${it.qty}" id="edit-qty" aria-label="Pies contados">
+        <button class="btn ghost" type="button" data-act="hminus">− ½ pieza</button>
+        <button class="btn ghost" type="button" data-act="hplus">+ ½ pieza</button>
         <button class="btn" type="button" data-act="set">Guardar conteo</button>
         <button class="btn ghost" type="button" data-act="cancel">Cancelar</button>
         <button class="btn danger" type="button" data-act="del">Quitar</button>
       </div>` : ''}
     </div>`;
-  }).join('') + `<p class="note" style="padding:8px 14px;margin:0">Los botones − y + restan o suman ${STEP} pies (un tramo). Toque el número para escribir otra cantidad.</p>`;
+  }).join('') + `<p class="note" style="padding:8px 14px;margin:0">Cantidades en pies: cada pieza mide 3 pies y media pieza 1.5. Los botones − y + restan o suman una pieza (3 pies). Toque el número para media pieza o para escribir el conteo.</p>`;
   if (st.editing) { const e = $('#edit-qty'); if (e) { e.focus(); e.select(); } }
   $('#seed-card').hidden = ITEMS.length > 0 || !loaded;
 }
@@ -383,6 +387,8 @@ $('#items').addEventListener('click', ev => {
   else if (a === 'plus') change(it, +STEP);
   else if (a === 'edit') { st.editing = st.editing === id ? null : id; render(); }
   else if (a === 'cancel') { st.editing = null; render(); }
+  else if (a === 'hminus') { st.editing = null; change(it, -1.5); }
+  else if (a === 'hplus') { st.editing = null; change(it, +1.5); }
   else if (a === 'set') setQty(it, Number($('#edit-qty').value));
   else if (a === 'del') { if (b.dataset.confirm) removeItem(it); else { b.dataset.confirm = '1'; b.textContent = 'Toque otra vez para quitar'; } }
 });
@@ -430,7 +436,7 @@ function renderTotales(){
     const head = o.tipo !== prev ? `<div class="dhead"><span>${esc(o.tipo)}</span></div>` : ''; prev = o.tipo;
     const lvl = o.total === 0 ? ' st-zero' : o.total <= LOW ? ' st-low' : '';
     return head + `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}</div>
-      <div class="big">${fmt(o.total)}<small class="ft">pies</small></div>
+      <div class="big">${fmt(o.total)}<small class="ft">pies · ${piezas(o.total)}</small></div>
       <div class="where">${o.where.length ? o.where.map(esc).join('<span aria-hidden="true">·</span>') : 'Sin material'}</div></div>`;
   }).join('') : `<div class="empty">${q ? 'No hay ninguna medida que coincida.' : 'Todavía no hay inventario.'}</div>`;
 }
