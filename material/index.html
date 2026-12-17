@@ -140,6 +140,7 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 .imp .up{color:var(--plus);font-weight:600} .imp .dn{color:var(--minus);font-weight:600}
 .err{color:var(--minus);font-size:.9rem;margin:0}
 .tabs button{font-size:.78rem;padding:9px 1px}
+.b3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.b3 .bt{grid-column:1/-1}.b3 select{width:100%}.bsel{display:flex;flex-direction:column;gap:10px}
 .brow{display:flex;gap:8px} .brow input{flex:1;min-width:0;font-size:1.3rem}
 .bhero{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .bhero .t{font:700 1.6rem/1.1 var(--display)}
@@ -248,10 +249,16 @@ html.solo #bres button[data-t]{pointer-events:none;background:none;border:0;padd
   </main>
 
   <main id="view-buscar" hidden style="flex-direction:column;gap:12px">
-    <form id="b-form" class="brow">
-      <input type="search" id="bq" placeholder="Ej. 2x2, 3x2 poly, poly o codos" aria-label="Medida a buscar" autocomplete="off">
-      <button class="btn" type="submit">Buscar</button>
-    </form>
+    <div class="card bsel">
+      <div class="form b3">
+        <label>Pipa<select id="bs-pipa"></select></label>
+        <label>Espesor<select id="bs-esp"></select></label>
+        <label class="bt">Tipo<select id="bs-tipo">
+          <option value="">Todo</option><option value="mat">Material (recto y poly)</option><option value="recto">Solo recto</option><option value="poly">Solo poly</option><option value="c90">Codos 90°</option><option value="c45">Codos 45° puros</option>
+        </select></label>
+      </div>
+      <button class="btn ghost" type="button" id="bs-clear">Limpiar</button>
+    </div>
     <div id="bres" style="display:flex;flex-direction:column;gap:12px"></div>
   </main>
 
@@ -315,6 +322,9 @@ const ls = {
 // ---------------- idioma / language ----------------
 const LANG = ls.get('mat-lang', 'es');
 const EN_RULES = [
+  [/^Todas$/g, 'All'], [/^Todos$/g, 'All'], [/^Todo$/g, 'All'], [/^Material \(recto y poly\)$/g, 'Material (straight & poly)'], [/^Solo recto$/g, 'Straight only'], [/^Solo poly$/g, 'Poly only'], [/^Limpiar$/g, 'Clear'],
+  [/^Escoja una pipa, un espesor o un tipo para ver cuánto hay y en qué trailas está\.$/g, 'Pick a pipe, a thickness or a type to see how much there is and in which trailers.'],
+  [/^No hay ese material en ninguna traila\.$/g, 'That material is not in any trailer.'], [/Todas las pipas/g, 'All pipes'], [/Pipa (\S+?)" x /g, 'Pipe $1" x '], [/ · recto$/g, ' · straight'], [/ · material$/g, ' · material'],
   [/^Material · Consulta$/g, 'Material · View only'],
   [/Todos los codos 45° poly/g, 'All poly 45° elbows'], [/Todos los codos 90° poly/g, 'All poly 90° elbows'], [/Todos los codos poly/g, 'All poly elbows'], [/Todos los codos 45°/g, 'All 45° elbows'], [/Todos los codos 90°/g, 'All 90° elbows'], [/Todos los codos/g, 'All elbows'],
   // frases completas / full sentences
@@ -912,35 +922,36 @@ $('#imp-check').onclick = () => {
 
 
 // ---------------- buscar ----------------
+const TFILT = { '': () => true, mat: tp => !isCodo(tp), recto: tp => tp === 'Recta', poly: tp => isPolyT(tp), c90: tp => is90(tp), c45: tp => is45(tp) };
+const TNAME = { '': '', mat: 'material', recto: 'recto', poly: 'poly', c90: 'codos 90°', c45: 'codos 45° puros' };
+const fillBS = (el, vals, all, cur) => { const h = `<option value="">${all}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}${/^\d/.test(v) ? '"' : ''}</option>`).join(''); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } el.value = vals.includes(cur) ? cur : ''; return el.value; };
 function renderBuscar(){
-  const box = $('#bres'); const raw = (st.bq || '').trim();
-  if (!raw) { box.innerHTML = '<div class="card"><p class="note">Escriba una medida (pipa x espesor), por ejemplo 2x2, para ver en qué trailas está y cuánto hay. Escriba solo la pipa, por ejemplo 2, para ver todos sus espesores. Escriba <b>poly</b> para ver todo el poly, <b>3x2 poly</b> para una medida de poly, o <b>codos</b> para ver todos los codos.</p></div>'; return; }
-  const wantPoly = /poly|poli/i.test(raw), wantCodo = /codo|elbow|90|45/i.test(raw) && !/x/i.test(raw.replace(/poly|poli/ig, ''));
-  const rest = raw.replace(/\(?\s*(poly|poli)\s*\)?/ig, '').replace(/codos?|elbows?/ig, '').trim();
-  if (!rest || wantCodo && !/\d\s*[x×*]/i.test(rest)) {
-    const only45 = /45/.test(raw) && !/90/.test(raw), only90 = /90/.test(raw) && !/45/.test(raw);
-    const sel = ITEMS.filter(i => wantCodo && only45 && !is45(i.tipo) ? false : wantCodo && only90 && !is90(i.tipo) ? false : wantPoly && wantCodo ? (i.tipo === '90P' || i.tipo === '45P') : wantPoly ? isPolyT(i.tipo) : isCodo(i.tipo));
-    if (!sel.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${wantPoly ? 'material poly' : 'codos'} en ninguna traila.</p></div>`; return; }
-    const g = new Map(); sel.forEach(i => { const k = `${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { pipa: i.pipa, esp: i.esp, tipo: i.tipo, list: [] }); g.get(k).list.push(i); });
-    const arr = [...g.values()].sort((a, b) => (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
-    const T = sel.reduce((s, i) => s + i.qty, 0);
-    box.innerHTML = `<div class="card"><div class="bhero"><div class="t">${wantPoly && !wantCodo ? 'Todo el poly' : 'Todos los codos' + (only45 ? ' 45°' : only90 ? ' 90°' : '') + (wantPoly ? ' poly' : '')}</div><div class="n">${wantPoly && !wantCodo ? fmt(sel.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0)) + ' pies' : codoSum(sel)}<small>${wantPoly && !wantCodo ? [piezas(sel.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0)), codoSum(sel)].filter(Boolean).join(' · ') : ''} · ${arr.length} medidas</small></div></div></div>` +
-      `<div class="list tot">` + arr.map(o => { const t = o.list.reduce((s, i) => s + i.qty, 0); const lvl = t === 0 ? ' st-zero' : t <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
-        return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${badge(o.tipo)}</div><div class="big">${fmt(t)}<small class="ft">${isCodo(o.tipo) ? 'codos' : 'pies'}</small></div><div class="where">${o.list.filter(i => i.qty).map(i => `#${esc(i.trailer)}: ${fmt(i.qty)}`).join('<span aria-hidden="true">·</span>') || 'Sin material'}</div></div>`; }).join('') + `</div>`;
+  const box = $('#bres'); const f = TFILT[st.bt] ? st.bt : '';
+  $('#bs-tipo').value = f;
+  const base = ITEMS.filter(i => TFILT[f](i.tipo));
+  const pipas = [...new Set(base.map(i => i.pipa))].sort((a, b) => num(a) - num(b));
+  st.bp = fillBS($('#bs-pipa'), pipas, LANG === 'en' ? 'All' : 'Todas', st.bp);
+  const esps = [...new Set(base.filter(i => !st.bp || i.pipa === st.bp).map(i => i.esp))].sort((a, b) => num(a) - num(b));
+  st.be = fillBS($('#bs-esp'), esps, LANG === 'en' ? 'All' : 'Todos', st.be);
+  const pipa = st.bp || null, esp = st.be || null;
+  if (!pipa && !esp && !f) { box.innerHTML = '<div class="card"><p class="note">Escoja una pipa, un espesor o un tipo para ver cuánto hay y en qué trailas está.</p></div>'; return; }
+  const found = base.filter(i => (!pipa || i.pipa === pipa) && (!esp || i.esp === esp));
+  if (!found.length) { box.innerHTML = '<div class="card"><p class="note">No hay ese material en ninguna traila.</p></div>'; return; }
+  const ft = found.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = codoSum(found);
+  const titulo = (pipa ? `Pipa ${esc(pipa)}"` : 'Todas las pipas') + (esp ? ` x ${esc(esp)}` : pipa ? ' · todos los espesores' : '') + (f ? ` · ${TNAME[f]}` : '');
+  const hero = `<div class="card"><div class="bhero"><div class="t">${titulo}</div><div class="n">${ft || !cd ? fmt(ft) + ' pies' : cd}<small>${ft || !cd ? piezas(ft) + (cd ? ' · ' + cd : '') : ''}</small></div></div></div>`;
+  if (!pipa) {
+    const g = new Map(); found.forEach(i => { const k = `${i.pipa}x${i.esp}|${i.tipo}`; if (!g.has(k)) g.set(k, { pipa: i.pipa, esp: i.esp, tipo: i.tipo, list: [] }); g.get(k).list.push(i); });
+    const arr = [...g.values()].sort((a, b) => (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)) || (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
+    box.innerHTML = hero + `<div class="list tot">` + arr.map(o => { const t = o.list.reduce((s, i) => s + i.qty, 0); const lvl = t === 0 ? ' st-zero' : t <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
+      return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${badge(o.tipo)}</div><div class="big">${fmt(t)}<small class="ft">${isCodo(o.tipo) ? 'codos' : 'pies'}</small></div><div class="where">${o.list.filter(i => i.qty).map(i => `#${esc(i.trailer)}: ${fmt(i.qty)}`).join('<span aria-hidden="true">·</span>') || 'Sin material'}</div></div>`; }).join('') + `</div>`;
     return;
   }
-  const parts = normFrac(rest.toLowerCase()).split(/\s*[x×*]\s*/).filter(Boolean);
-  const pv = toNum(parts[0]), ev = parts[1] !== undefined ? toNum(parts[1]) : null;
-  if (!(pv > 0) || (ev !== null && !(ev > 0))) { box.innerHTML = '<div class="card"><p class="err">No entendí la medida. Escríbala como 2x2, 1x1 1/2 o solo 2.</p></div>'; return; }
-  const pipa = canonM(pv), esp = ev !== null ? canonM(ev) : null;
-  const found = ITEMS.filter(i => i.pipa === pipa && (esp === null || i.esp === esp) && (!wantPoly || isPolyT(i.tipo)));
-  if (!found.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${esc(pipa)}${esp ? ' x ' + esc(esp) : '"'} en ninguna traila.</p></div>`; return; }
   const groups = new Map();
   found.forEach(i => { const k = `${i.esp}|${i.tipo}`; if (!groups.has(k)) groups.set(k, { esp: i.esp, tipo: i.tipo, list: [] }); groups.get(k).list.push(i); });
   const arr = [...groups.values()].sort((a, b) => (num(a.esp) - num(b.esp)) || (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)));
-  const ft = found.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-  const cd = codoSum(found);
-  let html = esp === null ? `<div class="card"><div class="bhero"><div class="t">Pipa ${esc(pipa)}" · todos los espesores</div><div class="n">${fmt(ft)} pies<small>${piezas(ft)}${cd ? ' · ' + cd : ''}</small></div></div></div>` : '';
+  let html = arr.length > 1 ? hero : '';
   html += arr.map(g => {
     const tot = g.list.reduce((s, i) => s + i.qty, 0);
     const lvl = tot === 0 ? ' st-zero' : tot <= (isCodo(g.tipo) ? 5 : LOW) ? ' st-low' : '';
@@ -950,10 +961,13 @@ function renderBuscar(){
   }).join('');
   box.innerHTML = html;
 }
-$('#b-form').addEventListener('submit', e => { e.preventDefault(); st.bq = $('#bq').value; ls.set(KEY + 'bq', st.bq); renderBuscar(); $('#bq').blur(); });
-$('#bq').addEventListener('input', e => { st.bq = e.target.value; renderBuscar(); });
+const saveB = () => ls.set(KEY + 'bsel', { bp: st.bp, be: st.be, bt: st.bt });
+$('#bs-pipa').addEventListener('change', e => { st.bp = e.target.value; st.be = ''; saveB(); renderBuscar(); });
+$('#bs-esp').addEventListener('change', e => { st.be = e.target.value; saveB(); renderBuscar(); });
+$('#bs-tipo').addEventListener('change', e => { st.bt = e.target.value; saveB(); renderBuscar(); });
+$('#bs-clear').onclick = () => { st.bp = st.be = st.bt = ''; saveB(); renderBuscar(); };
 $('#bres').addEventListener('click', e => { if (SOLO) return; const b = e.target.closest('button[data-t]'); if (!b) return; st.trailer = b.dataset.t; save(); show('trailer'); render(); });
-st.bq = ls.get(KEY + 'bq', ''); $('#bq').value = st.bq;
+Object.assign(st, { bp: '', be: '', bt: '' }, ls.get(KEY + 'bsel', {}));
 
 
 // ---------------- reporte ----------------
