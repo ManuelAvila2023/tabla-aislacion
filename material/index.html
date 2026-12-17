@@ -166,7 +166,7 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
       <div class="form">
         <label>Pipa<select id="add-pipa"></select></label>
         <label>Espesor<select id="add-esp"></select></label>
-        <label>Tipo<select id="add-tipo"><option value="Recta">Recto</option><option value="Poly">Material Poly</option><option value="90°">Codo 90° (piezas)</option><option value="45°">Codo 45° (piezas)</option></select></label>
+        <label>Tipo<select id="add-tipo"><option value="Recta">Recto</option><option value="Poly">Material Poly</option><option value="90°">Codo 90° / 45°</option></select></label>
         <label id="add-qty-l">Pies<input type="number" id="add-qty" inputmode="decimal" min="0" step="0.5" value="3"></label>
       </div>
       <button class="btn" type="submit">Agregar a la traila</button>
@@ -182,7 +182,7 @@ input[type=number],input[type=text],input[type=search],select{font:600 1.15rem v
   <main id="view-totales" hidden style="flex-direction:column;gap:12px">
     <input type="search" id="q" placeholder="Buscar medida, ej. 2x1 1/2" aria-label="Buscar medida" autocomplete="off">
     <div class="sum" id="tot-sum"></div>
-    <div class="legend-row"><span class="lz">Agotado (0)</span><span class="ll">Quedan 30 pies o menos (5 codos o menos)</span></div>
+    <div class="legend-row"><span class="lz">Agotado (0)</span><span class="ll">Quedan 30 pies o menos (5 codos 90° o menos)</span></div>
     <div class="list tot" id="totales"></div>
   </main>
 
@@ -211,8 +211,10 @@ const fmt = n => (Math.round(n * 10) / 10).toLocaleString('es');
 const piezas = ft => { const h = Math.round(ft / 1.5); const w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 piezas' : `${w ? w : ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'pieza' : 'piezas'}`; };
 const isCodo = tp => tp === '90°' || tp === '45°';
 const TLABEL = { 'Recta': 'Recto', 'Poly': 'Material Poly', '90°': 'Codo 90°', '45°': 'Codo 45°' };
-const cant = (tp, n) => isCodo(tp) ? `${fmt(n)} ${n === 1 ? 'codo' : 'codos'}` : `${fmt(n)} pies`;
-const sub = (tp, n) => isCodo(tp) ? 'codos' : 'pies · ' + piezas(n);
+const codos = n => { const h = Math.round(n * 2), w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 codos' : `${w || ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'codo' : 'codos'} 90°`; };
+const mitades = n => { const h = Math.round(n * 2); return `${h} ${h === 1 ? 'mitad' : 'mitades'} (45°)`; };
+const cant = (tp, n) => isCodo(tp) ? codos(n) : `${fmt(n)} pies`;
+const sub = (tp, n) => isCodo(tp) ? mitades(n) : 'pies · ' + piezas(n);
 const stepOf = tp => isCodo(tp) ? 1 : STEP;
 const docId = (t, tp, p, e) => `${t}_${tp}_${p}x${e}`.replace(/\//g, '-').replace(/ /g, '_').replace('°', 'g');
 const medida = it => `${it.pipa} x ${it.esp}`;
@@ -358,8 +360,8 @@ function renderTrailer(){
 
   const list = sortItems(ITEMS.filter(i => String(i.trailer) === String(st.trailer)));
   const total = list.filter(i => !isCodo(i.tipo)).reduce((t, i) => t + (i.qty || 0), 0);
-  const codos = list.filter(i => isCodo(i.tipo)).reduce((t, i) => t + (i.qty || 0), 0);
-  $('#sum').innerHTML = st.trailer ? `<span>Traila ${esc(st.trailer)} · ${list.length} medidas</span><span><b>${fmt(total)}</b> pies${codos ? ` · <b>${fmt(codos)}</b> codos` : ''}</span>` : '';
+  const codosT = list.filter(i => isCodo(i.tipo)).reduce((t, i) => t + (i.qty || 0), 0);
+  $('#sum').innerHTML = st.trailer ? `<span>Traila ${esc(st.trailer)} · ${list.length} medidas</span><span><b>${fmt(total)}</b> pies${codosT ? ` · <b>${fmt(codosT)}</b> codos 90°` : ''}</span>` : '';
   const box = $('#items');
   if (!loaded) box.innerHTML = '<div class="empty">Cargando…</div>';
   else if (!st.trailer) box.innerHTML = '<div class="empty">Todavía no hay trailas. Agregue una con “+ Traila”.</div>';
@@ -367,7 +369,7 @@ function renderTrailer(){
   else box.innerHTML = list.map(it => {
     const ed = st.editing === it.id;
     return `<div class="row" data-id="${esc(it.id)}">
-      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="pz">${isCodo(it.tipo) ? (it.qty === 1 ? 'codo' : 'codos') : 'pies · ' + piezas(it.qty)}</span></div>
+      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="pz">${isCodo(it.tipo) ? mitades(it.qty) : 'pies · ' + piezas(it.qty)}</span></div>
       <div class="ctl">
         <button class="m" type="button" data-act="minus" aria-label="Restar" ${it.qty > 0 ? '' : 'disabled'}>−</button>
         <button class="qty ${it.qty ? '' : 'zero'}" type="button" data-act="edit" aria-label="Cambiar cantidad">${fmt(it.qty)}</button>
@@ -375,14 +377,14 @@ function renderTrailer(){
       </div>
       ${ed ? `<div class="edit">
         <input type="number" inputmode="decimal" min="0" step="0.5" value="${it.qty}" id="edit-qty" aria-label="Pies contados">
-        ${isCodo(it.tipo) ? '' : `<button class="btn ghost" type="button" data-act="hminus">− ½ pieza</button>
-        <button class="btn ghost" type="button" data-act="hplus">+ ½ pieza</button>`}
+        <button class="btn ghost" type="button" data-act="hminus">${isCodo(it.tipo) ? '− un 45° (½)' : '− ½ pieza'}</button>
+        <button class="btn ghost" type="button" data-act="hplus">${isCodo(it.tipo) ? '+ un 45° (½)' : '+ ½ pieza'}</button>
         <button class="btn" type="button" data-act="set">Guardar conteo</button>
         <button class="btn ghost" type="button" data-act="cancel">Cancelar</button>
         <button class="btn danger" type="button" data-act="del">Quitar</button>
       </div>` : ''}
     </div>`;
-  }).join('') + `<p class="note" style="padding:8px 14px;margin:0">Cantidades en pies: cada pieza mide 3 pies y media pieza 1.5. Los botones − y + restan o suman una pieza (3 pies); en los codos, de 1 en 1. Toque el número para media pieza o para escribir el conteo.</p>`;
+  }).join('') + `<p class="note" style="padding:8px 14px;margin:0">Cantidades en pies: cada pieza mide 3 pies y media pieza 1.5. Los botones − y + restan o suman una pieza (3 pies); en los codos, un 90° completo. Toque el número para medio 90° (un 45°). Toque el número para media pieza o para escribir el conteo.</p>`;
   if (st.editing) { const e = $('#edit-qty'); if (e) { e.focus(); e.select(); } }
   $('#seed-card').hidden = ITEMS.length > 0 || !loaded;
 }
@@ -394,8 +396,8 @@ $('#items').addEventListener('click', ev => {
   else if (a === 'plus') change(it, +stepOf(it.tipo));
   else if (a === 'edit') { st.editing = st.editing === id ? null : id; render(); }
   else if (a === 'cancel') { st.editing = null; render(); }
-  else if (a === 'hminus') { st.editing = null; change(it, -1.5); }
-  else if (a === 'hplus') { st.editing = null; change(it, +1.5); }
+  else if (a === 'hminus') { st.editing = null; change(it, isCodo(it.tipo) ? -0.5 : -1.5); }
+  else if (a === 'hplus') { st.editing = null; change(it, isCodo(it.tipo) ? 0.5 : 1.5); }
   else if (a === 'set') setQty(it, Number($('#edit-qty').value));
   else if (a === 'del') { if (b.dataset.confirm) removeItem(it); else { b.dataset.confirm = '1'; b.textContent = 'Toque otra vez para quitar'; } }
 });
@@ -405,7 +407,7 @@ $('#items').addEventListener('keydown', ev => {
 
 const fillSel = (sel, arr, def) => { sel.innerHTML = arr.map(v => `<option value="${v}">${v}"</option>`).join(''); sel.value = def; };
 fillSel($('#add-pipa'), PIPAS, '2'); fillSel($('#add-esp'), ESP, '1 1/2');
-$('#add-tipo').addEventListener('change', () => { const c = isCodo($('#add-tipo').value); $('#add-qty-l').firstChild.textContent = c ? 'Codos' : 'Pies'; $('#add-qty').value = c ? 1 : 3; $('#add-qty').step = c ? 1 : 0.5; });
+$('#add-tipo').addEventListener('change', () => { const c = isCodo($('#add-tipo').value); $('#add-qty-l').firstChild.textContent = c ? 'Codos 90° (0.5 = un 45°)' : 'Pies'; $('#add-qty').value = c ? 1 : 3; $('#add-qty').step = 0.5; });
 $('#add-form').addEventListener('submit', e => {
   e.preventDefault();
   if (!requireName()) return;
@@ -439,10 +441,10 @@ function renderTotales(){
   sortItems(arr);
   const tot = arr.filter(o => !isCodo(o.tipo)).reduce((s, o) => s + o.total, 0);
   const totc = arr.filter(o => isCodo(o.tipo)).reduce((s, o) => s + o.total, 0);
-  $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${fmt(tot)}</b> pies${totc ? ` · <b>${fmt(totc)}</b> codos` : ''}</span>`;
+  $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${fmt(tot)}</b> pies${totc ? ` · <b>${fmt(totc)}</b> codos 90°` : ''}</span>`;
   let prev = null;
   $('#totales').innerHTML = arr.length ? arr.map(o => {
-    const head = o.tipo !== prev ? `<div class="dhead"><span>${esc(TLABEL[o.tipo] || o.tipo)}${isCodo(o.tipo) ? ' · piezas' : ' · pies'}</span></div>` : ''; prev = o.tipo;
+    const head = o.tipo !== prev ? `<div class="dhead"><span>${esc(TLABEL[o.tipo] || o.tipo)}${isCodo(o.tipo) ? ' · cada mitad es un 45°' : ' · pies'}</span></div>` : ''; prev = o.tipo;
     const lvl = o.total === 0 ? ' st-zero' : o.total <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
     return head + `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}</div>
       <div class="big">${fmt(o.total)}<small class="ft">${sub(o.tipo, o.total)}</small></div>
