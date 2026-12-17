@@ -233,7 +233,7 @@ header .who{white-space:nowrap}
       <div class="form">
         <label>Pipa<select id="add-pipa"></select></label>
         <label>Espesor<select id="add-esp"></select></label>
-        <label>Tipo<select id="add-tipo"><option value="Recta">Recto</option><option value="Poly">Material Poly</option><option value="90°">Codo 90° / 45°</option><option value="90P">Codo 90° / 45° (poly)</option></select></label>
+        <label>Tipo<select id="add-tipo"><option value="Recta">Recto</option><option value="Poly">Material Poly</option><option value="90°">Codo 90° / 45°</option><option value="90P">Codo 90° / 45° (poly)</option><option value="45°">Codo 45° puro</option><option value="45P">Codo 45° puro (poly)</option></select></label>
         <label id="add-qty-l">Pies<input type="number" id="add-qty" inputmode="decimal" min="0" step="0.5" value="3"></label>
       </div>
       <button class="btn" type="submit">Agregar a la traila</button>
@@ -314,6 +314,7 @@ const ls = {
 // ---------------- idioma / language ----------------
 const LANG = ls.get('mat-lang', 'es');
 const EN_RULES = [
+  [/Todos los codos 45° poly/g, 'All poly 45° elbows'], [/Todos los codos 90° poly/g, 'All poly 90° elbows'], [/Todos los codos poly/g, 'All poly elbows'], [/Todos los codos 45°/g, 'All 45° elbows'], [/Todos los codos 90°/g, 'All 90° elbows'], [/Todos los codos/g, 'All elbows'],
   // frases completas / full sentences
   [/¿Quién está usando la app\?/g, 'Who is using the app?'],
   [/Su nombre aparece en el historial junto a cada cambio\./g, 'Your name appears in the history next to each change.'],
@@ -407,6 +408,10 @@ const EN_RULES = [
   [/INVENTARIO DE MATERIAL/g, 'MATERIAL INVENTORY'],
   [/POR MEDIDA/g, 'BY SIZE'], [/POR TRAILA/g, 'BY TRAILER'], [/^NORMAL$/g, 'STRAIGHT'],
   [/\(½ = UN 45°\)/g, '(½ = ONE 45°)'], [/\(½ = un 45°\)/g, '(½ = one 45°)'], [/\(0\.5 = un 45°\)/g, '(0.5 = one 45°)'],
+  [/ · cada mitad es un 45°/g, ' · each half is a 45°'], [/^Recto$/g, 'Straight'], [/ · piezas$/g, ' · pieces'],
+  [/CODOS 45° PUROS POLY/g, 'POLY PURE 45° ELBOWS'], [/CODOS 45° PUROS/g, 'PURE 45° ELBOWS'], [/Codos 45° puros poly/gi, 'Poly pure 45° elbows'], [/Codos 45° puros/gi, 'Pure 45° elbows'],
+  [/Codo 45° puro \(poly\)/g, 'Pure 45° elbow (poly)'], [/Codo 45° puro poly/g, 'Poly pure 45° elbow'], [/Codo 45° puro/g, 'Pure 45° elbow'], [/codo 45° puro/g, 'pure 45° elbow'],
+  [/Codos 45° \(piezas\)/g, '45° elbows (pieces)'], [/piezas de 45°/g, '45° pieces'], [/codos? 45°/g, m => m.startsWith('codos') ? '45° elbows' : '45° elbow'],
   [/CODOS 90° POLY \(½ = UN 45°\)/g, 'POLY 90° ELBOWS (½ = ONE 45°)'], [/CODOS 90° POLY \(½ = ONE 45°\)/g, 'POLY 90° ELBOWS (½ = ONE 45°)'],
   [/Codos 90° poly \(½ = (?:un|one) 45°\)/gi, 'Poly 90° elbows (½ = one 45°)'], [/Codos 90° \(½ = (?:un|one) 45°\)/g, '90° elbows (½ = one 45°)'],
   [/Codo 90° \/ 45° \(poly\)/g, '90° / 45° elbow (poly)'], [/Codo 90° \(poly\)/g, '90° elbow (poly)'], [/Codo 90° poly/g, 'Poly 90° elbow'], [/codos poly/g, 'poly elbows'],
@@ -489,24 +494,28 @@ if (LANG === 'en') {
 const PIPAS = ['1/2','3/4','1','1 1/4','1 1/2','2','2 1/2','3','3 1/2','4','4 1/2','5','6','7','8','9','10','11','12','14','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31','32','33','34','35','36'];
 const ESP = []; for (let h = 1; h <= 24; h++) ESP.push(h % 2 ? (h === 1 ? '1/2' : `${(h - 1) / 2} 1/2`) : String(h / 2));
 const num = s => String(s).split(' ').reduce((t, p) => t + (p.includes('/') ? p.split('/')[0] / p.split('/')[1] : +p), 0);
-const TIPOS = ['Recta', 'Poly', '90°', '90P', '45°'];
+const TIPOS = ['Recta', 'Poly', '90°', '90P', '45°', '45P'];
 const STEP = 3; // pies por tramo
 const LOW = 30; // pies: amarillo
 const fmt = n => (Math.round(n * 10) / 10).toLocaleString('es-US');
 const piezas = ft => { const h = Math.round(ft / 1.5); const w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 piezas' : `${w ? w : ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'pieza' : 'piezas'}`; };
-const isCodo = tp => tp === '90°' || tp === '45°' || tp === '90P';
-const isPolyT = tp => tp === 'Poly' || tp === '90P';
+const isCodo = tp => tp === '90°' || tp === '45°' || tp === '90P' || tp === '45P';
+const is45 = tp => tp === '45°' || tp === '45P';
+const is90 = tp => tp === '90°' || tp === '90P';
+const isPolyT = tp => tp === 'Poly' || tp === '90P' || tp === '45P';
 const polyS = tp => isPolyT(tp) ? ' (poly)' : '';
-const TLABEL = { 'Recta': 'Recto', 'Poly': 'Poly', '90°': 'Codo 90°', '90P': 'Codo 90° (poly)', '45°': 'Codo 45°' };
+const TLABEL = { 'Recta': 'Recto', 'Poly': 'Poly', '90°': 'Codo 90°', '90P': 'Codo 90° (poly)', '45°': 'Codo 45° puro', '45P': 'Codo 45° puro (poly)' };
 const codos = n => { const h = Math.round(n * 2), w = Math.floor(h / 2), half = h % 2; return h === 0 ? '0 codos' : `${w || ''}${half ? (w ? ' + ½' : '½') : ''} ${(w === 1 && !half) || (w === 0 && half) ? 'codo' : 'codos'} 90°`; };
 const mitades = n => { const h = Math.round(n * 2); return `${h} ${h === 1 ? 'mitad' : 'mitades'} (45°)`; };
-const cant = (tp, n) => isCodo(tp) ? codos(n) : `${fmt(n)} pies`;
-const sub = (tp, n) => isCodo(tp) ? mitades(n) : 'pies · ' + piezas(n);
+const c45 = n => `${fmt(n)} ${n === 1 ? 'codo' : 'codos'} 45°`;
+const cant = (tp, n) => is45(tp) ? c45(n) : isCodo(tp) ? codos(n) : `${fmt(n)} pies`;
+const sub = (tp, n) => is45(tp) ? 'piezas de 45°' : isCodo(tp) ? mitades(n) : 'pies · ' + piezas(n);
+const codoSum = list => { const a = list.filter(i => is90(i.tipo)).reduce((s, i) => s + (i.qty || 0), 0), b = list.filter(i => is45(i.tipo)).reduce((s, i) => s + (i.qty || 0), 0); return [a ? codos(a) : '', b ? c45(b) : ''].filter(Boolean).join(' · '); };
 const stepOf = tp => isCodo(tp) ? 1 : STEP;
 const docId = (t, tp, p, e) => `${t}_${tp}_${p}x${e}`.replace(/\//g, '-').replace(/ /g, '_').replace('°', 'g');
 const medida = it => `${it.pipa} x ${it.esp}`;
 const POLY_T = ['2', '61', '68'];
-const normTipo = (t, tp) => !POLY_T.includes(String(t)) ? tp : tp === 'Recta' ? 'Poly' : tp === '90°' ? '90P' : tp;
+const normTipo = (t, tp) => !POLY_T.includes(String(t)) ? tp : tp === 'Recta' ? 'Poly' : tp === '90°' ? '90P' : tp === '45°' ? '45P' : tp;
 const mergeRows = rows => { const m = new Map(); rows.forEach(([t, tp, p, e, q]) => { tp = normTipo(t, tp); const k = docId(t, tp, p, e); const o = m.get(k) || [t, tp, p, e, 0]; o[4] += q; m.set(k, o); }); return [...m.values()]; };
 const KEY = 'mat-';
 
@@ -631,7 +640,7 @@ const trailersList = () => {
   return [...set].sort((a, b) => (parseFloat(a) - parseFloat(b)) || a.localeCompare(b));
 };
 const sortItems = arr => arr.sort((a, b) => (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)) || (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
-const badge = tp => tp === 'Poly' ? ' <span class="polytag">(poly)</span>' : tp === '90P' ? '<span class="tbadge codo">Codo 90°</span> <span class="polytag">(poly)</span>' : tp && tp !== 'Recta' ? `<span class="tbadge${isCodo(tp) ? ' codo' : ''}">${esc(TLABEL[tp] || tp)}</span>` : '';
+const badge = tp => tp === 'Poly' ? ' <span class="polytag">(poly)</span>' : tp === '90P' ? '<span class="tbadge codo">Codo 90°</span> <span class="polytag">(poly)</span>' : tp === '45P' ? '<span class="tbadge codo">Codo 45° puro</span> <span class="polytag">(poly)</span>' : tp && tp !== 'Recta' ? `<span class="tbadge${isCodo(tp) ? ' codo' : ''}">${esc(TLABEL[tp] || tp)}</span>` : '';
 
 function renderTrailer(){
   const ts = trailersList();
@@ -640,7 +649,7 @@ function renderTrailer(){
   ts.forEach(t => {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'tr-' + t;
     b.textContent = t; b.setAttribute('aria-pressed', String(t) === String(st.trailer));
-    b.onclick = () => { st.trailer = t; st.editing = null; save(); { const c = isCodo($('#add-tipo').value), pt = POLY_T.includes(String(t)); $('#add-tipo').value = c ? (pt ? '90P' : '90°') : (pt ? 'Poly' : 'Recta'); } render(); };
+    b.onclick = () => { st.trailer = t; st.editing = null; save(); { const c = isCodo($('#add-tipo').value), pt = POLY_T.includes(String(t)); const v = $('#add-tipo').value; $('#add-tipo').value = c ? (is45(v) ? (pt ? '45P' : '45°') : (pt ? '90P' : '90°')) : (pt ? 'Poly' : 'Recta'); } render(); };
     tc.appendChild(b);
   });
   const add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.id = 'tr-add'; add.textContent = '+ Traila';
@@ -656,8 +665,8 @@ function renderTrailer(){
 
   const list = sortItems(ITEMS.filter(i => String(i.trailer) === String(st.trailer)));
   const total = list.filter(i => !isCodo(i.tipo)).reduce((t, i) => t + (i.qty || 0), 0);
-  const codosT = list.filter(i => isCodo(i.tipo)).reduce((t, i) => t + (i.qty || 0), 0);
-  $('#sum').innerHTML = st.trailer ? `<span>Traila ${esc(st.trailer)} · ${list.length} medidas</span><span><b>${fmt(total)}</b> pies${codosT ? ` · <b>${fmt(codosT)}</b> codos 90°` : ''}</span>` : '';
+  const codosT = codoSum(list);
+  $('#sum').innerHTML = st.trailer ? `<span>Traila ${esc(st.trailer)} · ${list.length} medidas</span><span><b>${fmt(total)}</b> pies${codosT ? ` · <b>${codosT}</b>` : ''}</span>` : '';
   const box = $('#items');
   if (!loaded) box.innerHTML = '<div class="empty">Cargando…</div>';
   else if (!st.trailer) box.innerHTML = '<div class="empty">Todavía no hay trailas. Agregue una con “+ Traila”.</div>';
@@ -665,7 +674,7 @@ function renderTrailer(){
   else box.innerHTML = list.map(it => {
     const ed = st.editing === it.id;
     return `<div class="row" data-id="${esc(it.id)}">
-      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="pz">${isCodo(it.tipo) ? mitades(it.qty) : 'pies · ' + piezas(it.qty)}</span></div>
+      <div class="med">${esc(medida(it))}${badge(it.tipo)}<span class="pz">${sub(it.tipo, it.qty)}</span></div>
       <div class="ctl">
         <button class="m" type="button" data-act="minus" aria-label="Restar" ${it.qty > 0 ? '' : 'disabled'}>−</button>
         <button class="qty ${it.qty ? '' : 'zero'}" type="button" data-act="edit" aria-label="Cambiar cantidad">${fmt(it.qty)}</button>
@@ -673,8 +682,8 @@ function renderTrailer(){
       </div>
       ${ed ? `<div class="edit">
         <input type="number" inputmode="decimal" min="0" step="0.5" value="${it.qty}" id="edit-qty" aria-label="Pies contados">
-        <button class="btn ghost" type="button" data-act="hminus">${isCodo(it.tipo) ? '− un 45° (½)' : '− ½ pieza'}</button>
-        <button class="btn ghost" type="button" data-act="hplus">${isCodo(it.tipo) ? '+ un 45° (½)' : '+ ½ pieza'}</button>
+        ${is45(it.tipo) ? '' : `<button class="btn ghost" type="button" data-act="hminus">${isCodo(it.tipo) ? '− un 45° (½)' : '− ½ pieza'}</button>
+        <button class="btn ghost" type="button" data-act="hplus">${isCodo(it.tipo) ? '+ un 45° (½)' : '+ ½ pieza'}</button>`}
         <button class="btn" type="button" data-act="set">Guardar conteo</button>
         <button class="btn ghost" type="button" data-act="cancel">Cancelar</button>
         <button class="btn danger" type="button" data-act="del">Quitar</button>
@@ -703,7 +712,7 @@ $('#items').addEventListener('keydown', ev => {
 
 const fillSel = (sel, arr, def) => { sel.innerHTML = arr.map(v => `<option value="${v}">${v}"</option>`).join(''); sel.value = def; };
 fillSel($('#add-pipa'), PIPAS, '2'); fillSel($('#add-esp'), ESP, '1 1/2');
-$('#add-tipo').addEventListener('change', () => { const c = isCodo($('#add-tipo').value); $('#add-qty-l').firstChild.textContent = c ? 'Codos 90° (0.5 = un 45°)' : 'Pies'; $('#add-qty').value = c ? 1 : 3; $('#add-qty').step = 0.5; });
+$('#add-tipo').addEventListener('change', () => { const c = isCodo($('#add-tipo').value); const v = $('#add-tipo').value; $('#add-qty-l').firstChild.textContent = is45(v) ? 'Codos 45° (piezas)' : c ? 'Codos 90° (0.5 = un 45°)' : 'Pies'; $('#add-qty').value = c ? 1 : 3; $('#add-qty').step = is45(v) ? 1 : 0.5; });
 $('#add-form').addEventListener('submit', e => {
   e.preventDefault();
   if (!requireName()) return;
@@ -737,11 +746,11 @@ function renderTotales(){
   if (q) arr = arr.filter(o => `${o.pipa}x${o.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
   sortItems(arr);
   const tot = arr.filter(o => !isCodo(o.tipo)).reduce((s, o) => s + o.total, 0);
-  const totc = arr.filter(o => isCodo(o.tipo)).reduce((s, o) => s + o.total, 0);
-  $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${fmt(tot)}</b> pies${totc ? ` · <b>${fmt(totc)}</b> codos 90°` : ''}</span>`;
+  const totc = codoSum(arr.map(o => ({ tipo: o.tipo, qty: o.total })));
+  $('#tot-sum').innerHTML = `<span>${arr.length} medidas${q ? ' encontradas' : ''}</span><span><b>${fmt(tot)}</b> pies${totc ? ` · <b>${totc}</b>` : ''}</span>`;
   let prev = null;
   $('#totales').innerHTML = arr.length ? arr.map(o => {
-    const head = o.tipo !== prev ? `<div class="dhead"><span>${esc(TLABEL[o.tipo] || o.tipo)}${isCodo(o.tipo) ? ' · cada mitad es un 45°' : ' · pies'}</span></div>` : ''; prev = o.tipo;
+    const head = o.tipo !== prev ? `<div class="dhead"><span>${esc(TLABEL[o.tipo] || o.tipo)}${is45(o.tipo) ? ' · piezas' : isCodo(o.tipo) ? ' · cada mitad es un 45°' : ' · pies'}</span></div>` : ''; prev = o.tipo;
     const lvl = o.total === 0 ? ' st-zero' : o.total <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
     return head + `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${isPolyT(o.tipo) ? ' <span class="polytag">(poly)</span>' : ''}</div>
       <div class="big">${fmt(o.total)}<small class="ft">${sub(o.tipo, o.total)}</small></div>
@@ -776,7 +785,7 @@ function renderMovs(){
 let migrating = false;
 function migrateT2(){
   if (migrating || store.mode === 'local' && false) return;
-  const rect = ITEMS.filter(i => POLY_T.includes(String(i.trailer)) && (i.tipo === 'Recta' || i.tipo === '90°'));
+  const rect = ITEMS.filter(i => POLY_T.includes(String(i.trailer)) && (i.tipo === 'Recta' || i.tipo === '90°' || i.tipo === '45°'));
   if (!rect.length) return;
   migrating = true;
   const changes = [];
@@ -799,11 +808,13 @@ CODOS 90
 <pipa> x <espesor> = <cantidad>
 CODOS 45
 <pipa> x <espesor> = <cantidad>
+CODOS 45 PUROS
+<pipa> x <espesor> = <cantidad>
 
 Reglas:
 - Una línea por medida. Usa fracciones así: 1 1/2, 3 1/2, 3/4.
 - Las cantidades son pies; .5 es media pieza (ej. 4.5).
-- Pon POLY, CODOS 90 o CODOS 45 solo si la hoja tiene esas secciones.
+- Pon POLY, CODOS 90 o CODOS 45 solo si la hoja tiene esas secciones. CODOS 45 son mitades de 90; usa CODOS 45 PUROS solo si la hoja dice 45 puros o piezas de 45 completas.
 - Si un número no se lee bien, ponle (?) al final de la línea.
 - Si hay varias trailas en la foto, repite TRAILA <número> para cada una.`;
 const PROMPT_EN = `Read the photo of this insulation material inventory sheet and reply ONLY with text in this exact format, no explanations:
@@ -816,11 +827,13 @@ ELBOWS 90
 <pipe> x <thickness> = <amount>
 ELBOWS 45
 <pipe> x <thickness> = <amount>
+ELBOWS 45 PURE
+<pipe> x <thickness> = <amount>
 
 Rules:
 - One line per size. Write fractions like: 1 1/2, 3 1/2, 3/4.
 - Amounts are feet; .5 is half a piece (e.g. 4.5).
-- Only include POLY, ELBOWS 90 or ELBOWS 45 if the sheet has those sections.
+- Only include POLY, ELBOWS 90 or ELBOWS 45 if the sheet has those sections. ELBOWS 45 are halves of a 90; use ELBOWS 45 PURE only if the sheet says pure 45s or whole 45 pieces.
 - If a number is hard to read, add (?) at the end of the line.
 - If the photo has several trailers, repeat TRAILER <number> for each one.
 - Do not ask questions: if something can't be read, mark it with (?).`;
@@ -842,6 +855,7 @@ function parseHoja(text){
     if (m) { tr = m[1]; tipo = 'Recta'; half = false; return; }
     if (/^POLY/.test(up)) { tipo = 'Poly'; half = false; return; }
     if (/^(NORMAL|RECT|STRAIGHT|REGULAR)/.test(up)) { tipo = 'Recta'; half = false; return; }
+    if (/^(CODOS?|ELBOWS?)\s*45/.test(up) && /PUR[OE]S?/.test(up)) { tipo = /POLY|POLI/.test(up) ? '45P' : '45°'; half = false; return; }
     if (/^(CODOS?|ELBOWS?)\s*90/.test(up) && /POLY|POLI/.test(up)) { tipo = '90P'; half = false; return; }
     if (/^(CODOS?|ELBOWS?)\s*45/.test(up) && /POLY|POLI/.test(up)) { tipo = '90P'; half = true; return; }
     if (/^(CODOS?|ELBOWS?)\s*90/.test(up) || /^90/.test(up) && !/X/.test(up)) { tipo = '90°'; half = false; return; }
@@ -899,12 +913,13 @@ function renderBuscar(){
   const wantPoly = /poly|poli/i.test(raw), wantCodo = /codo|elbow|90|45/i.test(raw) && !/x/i.test(raw.replace(/poly|poli/ig, ''));
   const rest = raw.replace(/\(?\s*(poly|poli)\s*\)?/ig, '').replace(/codos?|elbows?/ig, '').trim();
   if (!rest || wantCodo && !/\d\s*[x×*]/i.test(rest)) {
-    const sel = ITEMS.filter(i => wantPoly && wantCodo ? i.tipo === '90P' : wantPoly ? isPolyT(i.tipo) : isCodo(i.tipo));
+    const only45 = /45/.test(raw) && !/90/.test(raw), only90 = /90/.test(raw) && !/45/.test(raw);
+    const sel = ITEMS.filter(i => wantCodo && only45 && !is45(i.tipo) ? false : wantCodo && only90 && !is90(i.tipo) ? false : wantPoly && wantCodo ? (i.tipo === '90P' || i.tipo === '45P') : wantPoly ? isPolyT(i.tipo) : isCodo(i.tipo));
     if (!sel.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${wantPoly ? 'material poly' : 'codos'} en ninguna traila.</p></div>`; return; }
     const g = new Map(); sel.forEach(i => { const k = `${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { pipa: i.pipa, esp: i.esp, tipo: i.tipo, list: [] }); g.get(k).list.push(i); });
     const arr = [...g.values()].sort((a, b) => (num(a.pipa) - num(b.pipa)) || (num(a.esp) - num(b.esp)));
     const T = sel.reduce((s, i) => s + i.qty, 0);
-    box.innerHTML = `<div class="card"><div class="bhero"><div class="t">${wantPoly ? 'Todo el poly' : 'Todos los codos 90°'}</div><div class="n">${cant(sel[0].tipo, T)}<small>${wantPoly ? piezas(T) : mitades(T)} · ${arr.length} medidas</small></div></div></div>` +
+    box.innerHTML = `<div class="card"><div class="bhero"><div class="t">${wantPoly && !wantCodo ? 'Todo el poly' : 'Todos los codos' + (only45 ? ' 45°' : only90 ? ' 90°' : '') + (wantPoly ? ' poly' : '')}</div><div class="n">${wantPoly && !wantCodo ? fmt(sel.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0)) + ' pies' : codoSum(sel)}<small>${wantPoly && !wantCodo ? [piezas(sel.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0)), codoSum(sel)].filter(Boolean).join(' · ') : ''} · ${arr.length} medidas</small></div></div></div>` +
       `<div class="list tot">` + arr.map(o => { const t = o.list.reduce((s, i) => s + i.qty, 0); const lvl = t === 0 ? ' st-zero' : t <= (isCodo(o.tipo) ? 5 : LOW) ? ' st-low' : '';
         return `<div class="row${lvl}"><div class="med">${esc(o.pipa)} x ${esc(o.esp)}${badge(o.tipo)}</div><div class="big">${fmt(t)}<small class="ft">${isCodo(o.tipo) ? 'codos' : 'pies'}</small></div><div class="where">${o.list.filter(i => i.qty).map(i => `#${esc(i.trailer)}: ${fmt(i.qty)}`).join('<span aria-hidden="true">·</span>') || 'Sin material'}</div></div>`; }).join('') + `</div>`;
     return;
@@ -919,14 +934,14 @@ function renderBuscar(){
   found.forEach(i => { const k = `${i.esp}|${i.tipo}`; if (!groups.has(k)) groups.set(k, { esp: i.esp, tipo: i.tipo, list: [] }); groups.get(k).list.push(i); });
   const arr = [...groups.values()].sort((a, b) => (num(a.esp) - num(b.esp)) || (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)));
   const ft = found.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-  const cd = found.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-  let html = esp === null ? `<div class="card"><div class="bhero"><div class="t">Pipa ${esc(pipa)}" · todos los espesores</div><div class="n">${fmt(ft)} pies<small>${piezas(ft)}${cd ? ' · ' + codos(cd) : ''}</small></div></div></div>` : '';
+  const cd = codoSum(found);
+  let html = esp === null ? `<div class="card"><div class="bhero"><div class="t">Pipa ${esc(pipa)}" · todos los espesores</div><div class="n">${fmt(ft)} pies<small>${piezas(ft)}${cd ? ' · ' + cd : ''}</small></div></div></div>` : '';
   html += arr.map(g => {
     const tot = g.list.reduce((s, i) => s + i.qty, 0);
     const lvl = tot === 0 ? ' st-zero' : tot <= (isCodo(g.tipo) ? 5 : LOW) ? ' st-low' : '';
     const rows = g.list.slice().sort((a, b) => b.qty - a.qty || parseFloat(a.trailer) - parseFloat(b.trailer)).map(i =>
       `<div class="bloc"><button type="button" data-t="${esc(i.trailer)}">Traila ${esc(i.trailer)}</button><b>${cant(i.tipo, i.qty)}</b>${isCodo(i.tipo) ? '' : `<span></span><span>${piezas(i.qty)}</span>`}</div>`).join('');
-    return `<div class="card${lvl}"><div class="bhero"><div class="t">${esc(pipa)} x ${esc(g.esp)}${badge(g.tipo)}</div><div class="n">${cant(g.tipo, tot)}<small>${isCodo(g.tipo) ? mitades(tot) : piezas(tot)} · en ${(n => n === 1 ? '1 traila' : n + ' trailas')(g.list.filter(i => i.qty).length)}</small></div></div>${rows}</div>`;
+    return `<div class="card${lvl}"><div class="bhero"><div class="t">${esc(pipa)} x ${esc(g.esp)}${badge(g.tipo)}</div><div class="n">${cant(g.tipo, tot)}<small>${is45(g.tipo) ? 'piezas de 45°' : isCodo(g.tipo) ? mitades(tot) : piezas(tot)} · en ${(n => n === 1 ? '1 traila' : n + ' trailas')(g.list.filter(i => i.qty).length)}</small></div></div>${rows}</div>`;
   }).join('');
   box.innerHTML = html;
 }
@@ -942,25 +957,25 @@ function reporte(modo){
   let its = ITEMS.filter(i => i.qty > 0);
   if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
   const fecha = new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const nombre = o => `${o.pipa} x ${o.esp}${isCodo(o.tipo) ? ' codo 90°' : ''}${polyS(o.tipo)}`;
-  const qty = o => isCodo(o.tipo) ? codos(o.qty) : `${fmt(o.qty)} ft`;
+  const nombre = o => `${o.pipa} x ${o.esp}${is45(o.tipo) ? ' codo 45° puro' : isCodo(o.tipo) ? ' codo 90°' : ''}${polyS(o.tipo)}`;
+  const qty = o => cant(o.tipo, o.qty).replace(' pies', ' ft');
   const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-  const cd = its.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-  const L = [`INVENTARIO DE MATERIAL`, fecha + (quien ? ` · ${quien}` : ''), `Total: ${fmt(ft)} ft (${piezas(ft)})${cd ? ` · ${codos(cd)}` : ''}`, ''];
+  const cd = codoSum(its);
+  const L = [`INVENTARIO DE MATERIAL`, fecha + (quien ? ` · ${quien}` : ''), `Total: ${fmt(ft)} ft (${piezas(ft)})${cd ? ` · ${cd}` : ''}`, ''];
   if (modo === 'medida') {
     const g = new Map();
     its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
     const arr = sortItems([...g.values()]); let prev = null;
     arr.forEach(o => {
-      if (o.tipo !== prev) { if (prev !== null) L.push(''); L.push(`== ${o.tipo === 'Recta' ? 'NORMAL' : o.tipo === 'Poly' ? 'POLY' : o.tipo === '90P' ? 'CODOS 90° POLY (½ = un 45°)' : 'CODOS 90° (½ = un 45°)'} ==`); prev = o.tipo; }
+      if (o.tipo !== prev) { if (prev !== null) L.push(''); L.push(`== ${o.tipo === 'Recta' ? 'NORMAL' : o.tipo === 'Poly' ? 'POLY' : o.tipo === '90P' ? 'CODOS 90° POLY (½ = un 45°)' : o.tipo === '45°' ? 'CODOS 45° PUROS' : o.tipo === '45P' ? 'CODOS 45° PUROS POLY' : 'CODOS 90° (½ = un 45°)'} ==`); prev = o.tipo; }
       L.push(`${nombre(o)} — ${qty(o)}${o.where.length > 1 ? `  (${o.where.join(', ')})` : `  (${o.where[0]})`}`);
     });
   } else {
     const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b));
     ts.forEach(t => {
       const li = sortItems(its.filter(i => i.trailer === t));
-      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = li.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-      L.push(`== TRAILA ${t} — ${fmt(tf)} ft${tc ? ` · ${codos(tc)}` : ''} ==`);
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = codoSum(li);
+      L.push(`== TRAILA ${t} — ${fmt(tf)} ft${tc ? ` · ${tc}` : ''} ==`);
       li.forEach(i => L.push(`${nombre(i)} — ${qty(i)}`));
       L.push('');
     });
@@ -988,12 +1003,12 @@ function hojas(modo){
   if (q) its = its.filter(i => `${i.pipa}x${i.esp}`.replace(/\s+/g, '').toLowerCase().includes(q));
   const fecha = new Date().toLocaleString(LANG === 'en' ? 'en-US' : 'es-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-  const cd = its.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = codoSum(its);
   const nom = o => `${esc(o.pipa)} x ${esc(o.esp)}${polyS(o.tipo)}`;
-  const tlab = tp => tp === 'Recta' ? 'Normal' : tp === 'Poly' ? 'Poly' : tp === '90P' ? 'Codos 90° poly (½ = un 45°)' : 'Codos 90° (½ = un 45°)';
+  const tlab = tp => tp === 'Recta' ? 'Normal' : tp === 'Poly' ? 'Poly' : tp === '90P' ? 'Codos 90° poly (½ = un 45°)' : tp === '45°' ? 'Codos 45° puros' : tp === '45P' ? 'Codos 45° puros poly' : 'Codos 90° (½ = un 45°)';
   const head = (titulo, res) => `<h1>Inventario de material${titulo ? ' — ' + titulo : ''}</h1>
     <div class="meta"><span>${fecha}${quien ? ' · Preparó: ' + esc(quien) : ''}</span><span>${q ? 'Filtro: ' + esc(st.q) : 'Todas las medidas'}</span></div>
-    <div class="resumen">${res || `<span>Total material: <b>${fmt(ft)} ft</b> (${piezas(ft)})</span>${cd ? `<span>Codos: <b>${codos(cd)}</b></span>` : ''}<span>Trailas: <b>${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}</b></span>`}</div>`;
+    <div class="resumen">${res || `<span>Total material: <b>${fmt(ft)} ft</b> (${piezas(ft)})</span>${cd ? `<span>Codos: <b>${cd}</b></span>` : ''}<span>Trailas: <b>${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}</b></span>`}</div>`;
   let html = '';
   if (modo === 'medida') {
     html = head('por medida');
@@ -1003,17 +1018,17 @@ function hojas(modo){
     TIPOS.filter(tp => arr.some(o => o.tipo === tp)).forEach(tp => {
       const li = arr.filter(o => o.tipo === tp), c = isCodo(tp), tot = li.reduce((s, o) => s + o.qty, 0);
       html += `<h2>${tlab(tp)}</h2><table><thead><tr><th>Medida</th><th class="n">${c ? 'Codos' : 'Pies'}</th><th class="n">${c ? 'Mitades' : 'Piezas'}</th><th>Dónde (traila: cantidad)</th><th class="chk">Conteo</th></tr></thead><tbody>` +
-        li.map(o => `<tr class="${o.qty ? '' : 'z'}"><td>${nom(o)}</td><td class="n">${fmt(o.qty)}</td><td class="n">${c ? Math.round(o.qty * 2) : piezas(o.qty).replace(/ piezas?/, '')}</td><td>${o.qty ? o.where.join(' · ') : 'AGOTADO'}</td><td class="chk"></td></tr>`).join('') +
-        `</tbody><tfoot><tr><td>Total ${tlab(tp).toLowerCase()}</td><td class="n">${fmt(tot)}</td><td class="n">${c ? Math.round(tot * 2) : piezas(tot).replace(/ piezas?/, '')}</td><td>${li.length} ${li.length === 1 ? 'medida' : 'medidas'}</td><td></td></tr></tfoot></table>`;
+        li.map(o => `<tr class="${o.qty ? '' : 'z'}"><td>${nom(o)}</td><td class="n">${fmt(o.qty)}</td><td class="n">${c ? (is45(tp) ? '—' : Math.round(o.qty * 2)) : piezas(o.qty).replace(/ piezas?/, '')}</td><td>${o.qty ? o.where.join(' · ') : 'AGOTADO'}</td><td class="chk"></td></tr>`).join('') +
+        `</tbody><tfoot><tr><td>Total ${tlab(tp).toLowerCase()}</td><td class="n">${fmt(tot)}</td><td class="n">${c ? (is45(tp) ? '—' : Math.round(tot * 2)) : piezas(tot).replace(/ piezas?/, '')}</td><td>${li.length} ${li.length === 1 ? 'medida' : 'medidas'}</td><td></td></tr></tfoot></table>`;
     });
   } else {
     const ts = [...new Set(its.map(i => i.trailer))].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
     html = ts.map((t, k) => {
       const li = sortItems(its.filter(i => i.trailer === t));
-      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = li.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-      return `<section class="traila">${head('Traila ' + esc(t), `<span>Total traila: <b>${fmt(tf)} ft</b> (${piezas(tf)})</span>${tc ? `<span>Codos: <b>${codos(tc)}</b></span>` : ''}<span>Medidas: <b>${li.length}</b></span>`)}<table><thead><tr><th>Medida</th><th>Tipo</th><th class="n">Cantidad</th><th class="n">Piezas</th><th class="chk">Conteo</th></tr></thead><tbody>` +
-        li.map(i => `<tr class="${i.qty ? '' : 'z'}"><td>${nom(i)}</td><td>${i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : i.tipo === '90P' ? 'Codo 90° poly' : 'Codo 90°'}</td><td class="n">${isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft'}</td><td class="n">${isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty)}</td><td class="chk"></td></tr>`).join('') +
-        `</tbody><tfoot><tr><td colspan="2">Total traila ${esc(t)}</td><td class="n">${fmt(tf)} ft${tc ? ' · ' + fmt(tc) + ' codos' : ''}</td><td class="n">${piezas(tf)}</td><td></td></tr></tfoot></table></section>`;
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = codoSum(li);
+      return `<section class="traila">${head('Traila ' + esc(t), `<span>Total traila: <b>${fmt(tf)} ft</b> (${piezas(tf)})</span>${tc ? `<span>Codos: <b>${tc}</b></span>` : ''}<span>Medidas: <b>${li.length}</b></span>`)}<table><thead><tr><th>Medida</th><th>Tipo</th><th class="n">Cantidad</th><th class="n">Piezas</th><th class="chk">Conteo</th></tr></thead><tbody>` +
+        li.map(i => `<tr class="${i.qty ? '' : 'z'}"><td>${nom(i)}</td><td>${i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : i.tipo === '90P' ? 'Codo 90° poly' : i.tipo === '45°' ? 'Codo 45° puro' : i.tipo === '45P' ? 'Codo 45° puro poly' : 'Codo 90°'}</td><td class="n">${isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft'}</td><td class="n">${is45(i.tipo) ? '—' : is45(i.tipo) ? '—' : isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty)}</td><td class="chk"></td></tr>`).join('') +
+        `</tbody><tfoot><tr><td colspan="2">Total traila ${esc(t)}</td><td class="n">${fmt(tf)} ft${tc ? ' · ' + tc : ''}</td><td class="n">${piezas(tf)}</td><td></td></tr></tfoot></table></section>`;
     }).join('').replace(/<section class="traila">([\s\S]*?)<h1>/g, (m, a) => m);
   }
   html += `<p class="pie">Medidas en pies (1 pieza = 3 ft; .5 = media pieza). Codos 90°: cada mitad es un 45°. La columna “Conteo” es para anotar a mano al revisar.</p>`;
@@ -1069,9 +1084,9 @@ async function crearPDF(modo){
     columnStyles: colStyles,
     didParseCell: d => { if ((d.section === 'head' || d.section === 'foot') && colStyles[d.column.index] && colStyles[d.column.index].halign) d.cell.styles.halign = colStyles[d.column.index].halign; if (d.section === 'body' && /AGOTADO|OUT OF STOCK|^0 /.test(String(d.row.raw && d.row.raw.join(' ')))) d.cell.styles.fontStyle = 'bold'; }
   });
-  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), cd = its.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const ft = its.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), cd = codoSum(its);
   if (modo === 'medida') {
-    let y = header('por medida', `Total material: ${fmt(ft)} ft (${piezas(ft)})${cd ? '   Codos: ' + codos(cd) : ''}   Trailas: ${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}`);
+    let y = header('por medida', `Total material: ${fmt(ft)} ft (${piezas(ft)})${cd ? '   Codos: ' + cd : ''}   Trailas: ${new Set(its.filter(i => i.qty).map(i => i.trailer)).size}`);
     const g = new Map();
     its.forEach(i => { const k = `${i.tipo}|${i.pipa}x${i.esp}`; if (!g.has(k)) g.set(k, { tipo: i.tipo, pipa: i.pipa, esp: i.esp, qty: 0, where: [] }); const o = g.get(k); o.qty += i.qty; if (i.qty) o.where.push(`#${i.trailer}: ${fmt(i.qty)}`); });
     const arr = sortItems([...g.values()]);
@@ -1079,10 +1094,10 @@ async function crearPDF(modo){
       const li = arr.filter(o => o.tipo === tp), c = isCodo(tp), tot = li.reduce((s, o) => s + o.qty, 0);
       if (y > doc.internal.pageSize.getHeight() - 90) { doc.addPage(); y = M; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setFillColor(233, 233, 233); doc.rect(M, y, W - 2 * M, 16, 'F');
-      doc.text(pdfTxt(tp === 'Recta' ? 'NORMAL' : tp === 'Poly' ? 'POLY' : tp === '90P' ? 'CODOS 90° POLY (½ = UN 45°)' : 'CODOS 90° (½ = UN 45°)'), M + 5, y + 12);
+      doc.text(pdfTxt(tp === 'Recta' ? 'NORMAL' : tp === 'Poly' ? 'POLY' : tp === '90P' ? 'CODOS 90° POLY (½ = UN 45°)' : tp === '45°' ? 'CODOS 45° PUROS' : tp === '45P' ? 'CODOS 45° PUROS POLY' : 'CODOS 90° (½ = UN 45°)'), M + 5, y + 12);
       tbl(y + 20, ['Medida', c ? 'Codos' : 'Pies', c ? 'Mitades' : 'Piezas', 'Dónde (traila: cantidad)', 'Conteo'],
-        li.map(o => [nom(o), fmt(o.qty), c ? String(Math.round(o.qty * 2)) : pz(o.qty), o.qty ? o.where.join(' · ') : 'AGOTADO', '']),
-        [`Total ${tp === 'Recta' ? 'normal' : tp === 'Poly' ? 'poly' : tp === '90P' ? 'codos poly' : 'codos'}`, fmt(tot), c ? String(Math.round(tot * 2)) : pz(tot), `${li.length} ${li.length === 1 ? 'medida' : 'medidas'}`, ''],
+        li.map(o => [nom(o), fmt(o.qty), c ? (is45(tp) ? '—' : String(Math.round(o.qty * 2))) : pz(o.qty), o.qty ? o.where.join(' · ') : 'AGOTADO', '']),
+        [`Total ${tp === 'Recta' ? 'normal' : tp === 'Poly' ? 'poly' : tp === '90P' ? 'codos poly' : tp === '45°' ? 'codos 45°' : tp === '45P' ? 'codos 45° poly' : 'codos'}`, fmt(tot), c ? (is45(tp) ? '—' : String(Math.round(tot * 2))) : pz(tot), `${li.length} ${li.length === 1 ? 'medida' : 'medidas'}`, ''],
         { 0: { cellWidth: 82 }, 1: { halign: 'right', cellWidth: 50 }, 2: { halign: 'right', cellWidth: 50 }, 4: { cellWidth: 50, lineWidth: { left: 0.4, bottom: 0.4 } } });
       y = doc.lastAutoTable.finalY + 14;
     });
@@ -1091,11 +1106,11 @@ async function crearPDF(modo){
     ts.forEach((t, k) => {
       if (k) doc.addPage();
       const li = sortItems(its.filter(i => i.trailer === t));
-      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = li.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
-      const y = header('Traila ' + t, `Total traila: ${fmt(tf)} ft (${piezas(tf)})${tc ? '   Codos: ' + codos(tc) : ''}   Medidas: ${li.length}`);
+      const tf = li.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0), tc = codoSum(li);
+      const y = header('Traila ' + t, `Total traila: ${fmt(tf)} ft (${piezas(tf)})${tc ? '   Codos: ' + tc : ''}   Medidas: ${li.length}`);
       tbl(y, ['Medida', 'Tipo', 'Cantidad', 'Piezas', 'Conteo'],
-        li.map(i => [nom(i), i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : i.tipo === '90P' ? 'Codo 90° poly' : 'Codo 90°', isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft', isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty), '']),
-        [`Total traila ${t}`, '', `${fmt(tf)} ft${tc ? ' · ' + fmt(tc) + ' codos' : ''}`, piezas(tf), ''],
+        li.map(i => [nom(i), i.tipo === 'Recta' ? 'Normal' : i.tipo === 'Poly' ? 'Poly' : i.tipo === '90P' ? 'Codo 90° poly' : i.tipo === '45°' ? 'Codo 45° puro' : i.tipo === '45P' ? 'Codo 45° puro poly' : 'Codo 90°', isCodo(i.tipo) ? fmt(i.qty) + ' codos' : fmt(i.qty) + ' ft', is45(i.tipo) ? '—' : isCodo(i.tipo) ? Math.round(i.qty * 2) + ' mitades' : piezas(i.qty), '']),
+        [`Total traila ${t}`, '', `${fmt(tf)} ft${tc ? ' · ' + tc : ''}`, piezas(tf), ''],
         { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { cellWidth: 60, lineWidth: { left: 0.4, bottom: 0.4 } } });
     });
   }
