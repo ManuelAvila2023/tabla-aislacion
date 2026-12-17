@@ -139,6 +139,16 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 .imp{width:100%;border-collapse:collapse;font-size:.92rem}
 .imp .up{color:var(--plus);font-weight:600} .imp .dn{color:var(--minus);font-weight:600}
 .err{color:var(--minus);font-size:.9rem;margin:0}
+.tabs button{font-size:.78rem;padding:9px 1px}
+.brow{display:flex;gap:8px} .brow input{flex:1;min-width:0;font-size:1.3rem}
+.bhero{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bhero .t{font:700 1.6rem/1.1 var(--display)}
+.bhero .n{font:700 1.8rem/1 var(--display);color:var(--accent);text-align:right}
+.bhero .n small{display:block;font:500 .8rem var(--body);color:var(--muted)}
+.bloc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.bloc b{font:700 1.15rem var(--display)} .bloc span{font-size:.85rem;color:var(--muted)}
+.bloc button{all:unset;cursor:pointer;font:600 1rem var(--body);color:var(--accent);text-decoration:underline}
+.card.st-zero{border-color:var(--minus);background:var(--minus-soft)} .card.st-low{border-color:#e0a800;background:var(--warn-soft)}
 </style>
 </head>
 <body>
@@ -159,6 +169,7 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
 
   <div class="tabs" role="tablist">
     <button id="tab-trailer" role="tab" aria-selected="true">Trailas</button>
+    <button id="tab-buscar" role="tab" aria-selected="false">Buscar</button>
     <button id="tab-totales" role="tab" aria-selected="false">Totales</button>
     <button id="tab-importar" role="tab" aria-selected="false">Importar</button>
     <button id="tab-historial" role="tab" aria-selected="false">Historial</button>
@@ -187,6 +198,14 @@ textarea{font:500 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;bo
       <p class="note">Puede cargar lo que está en las hojas (trailas 1, 2, 4, 16, 21, 61, 68 y lo anotado en 57, 23 y 63).</p>
       <button class="btn" id="seed-btn" type="button">Cargar inventario de las hojas</button>
     </div>
+  </main>
+
+  <main id="view-buscar" hidden style="flex-direction:column;gap:12px">
+    <form id="b-form" class="brow">
+      <input type="search" id="bq" placeholder="Ej. 2x2, 1x1 1/2 o solo 2" aria-label="Medida a buscar" autocomplete="off">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <div id="bres" style="display:flex;flex-direction:column;gap:12px"></div>
   </main>
 
   <main id="view-totales" hidden style="flex-direction:column;gap:12px">
@@ -605,6 +624,37 @@ $('#imp-check').onclick = () => {
   };
 };
 
+
+// ---------------- buscar ----------------
+function renderBuscar(){
+  const box = $('#bres'); const raw = (st.bq || '').trim();
+  if (!raw) { box.innerHTML = '<div class="card"><p class="note">Escriba una medida (pipa x espesor), por ejemplo 2x2, para ver en qué trailas está y cuánto hay. Escriba solo la pipa, por ejemplo 2, para ver todos sus espesores.</p></div>'; return; }
+  const parts = normFrac(raw.toLowerCase()).split(/\s*[x×*]\s*/).filter(Boolean);
+  const pv = toNum(parts[0]), ev = parts[1] !== undefined ? toNum(parts[1]) : null;
+  if (!(pv > 0) || (ev !== null && !(ev > 0))) { box.innerHTML = '<div class="card"><p class="err">No entendí la medida. Escríbala como 2x2, 1x1 1/2 o solo 2.</p></div>'; return; }
+  const pipa = canonM(pv), esp = ev !== null ? canonM(ev) : null;
+  const found = ITEMS.filter(i => i.pipa === pipa && (esp === null || i.esp === esp));
+  if (!found.length) { box.innerHTML = `<div class="card"><p class="note">No hay ${esc(pipa)}${esp ? ' x ' + esc(esp) : '"'} en ninguna traila.</p></div>`; return; }
+  const groups = new Map();
+  found.forEach(i => { const k = `${i.esp}|${i.tipo}`; if (!groups.has(k)) groups.set(k, { esp: i.esp, tipo: i.tipo, list: [] }); groups.get(k).list.push(i); });
+  const arr = [...groups.values()].sort((a, b) => (num(a.esp) - num(b.esp)) || (TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo)));
+  const ft = found.filter(i => !isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  const cd = found.filter(i => isCodo(i.tipo)).reduce((s, i) => s + i.qty, 0);
+  let html = esp === null ? `<div class="card"><div class="bhero"><div class="t">Pipa ${esc(pipa)}" · todos los espesores</div><div class="n">${fmt(ft)} pies<small>${piezas(ft)}${cd ? ' · ' + codos(cd) : ''}</small></div></div></div>` : '';
+  html += arr.map(g => {
+    const tot = g.list.reduce((s, i) => s + i.qty, 0);
+    const lvl = tot === 0 ? ' st-zero' : tot <= (isCodo(g.tipo) ? 5 : LOW) ? ' st-low' : '';
+    const rows = g.list.slice().sort((a, b) => b.qty - a.qty || parseFloat(a.trailer) - parseFloat(b.trailer)).map(i =>
+      `<div class="bloc"><button type="button" data-t="${esc(i.trailer)}">Traila ${esc(i.trailer)}</button><b>${cant(i.tipo, i.qty)}</b>${isCodo(i.tipo) ? '' : `<span></span><span>${piezas(i.qty)}</span>`}</div>`).join('');
+    return `<div class="card${lvl}"><div class="bhero"><div class="t">${esc(pipa)} x ${esc(g.esp)}${badge(g.tipo)}</div><div class="n">${cant(g.tipo, tot)}<small>${isCodo(g.tipo) ? mitades(tot) : piezas(tot)} · en ${(n => n === 1 ? '1 traila' : n + ' trailas')(g.list.filter(i => i.qty).length)}</small></div></div>${rows}</div>`;
+  }).join('');
+  box.innerHTML = html;
+}
+$('#b-form').addEventListener('submit', e => { e.preventDefault(); st.bq = $('#bq').value; ls.set(KEY + 'bq', st.bq); renderBuscar(); $('#bq').blur(); });
+$('#bq').addEventListener('input', e => { st.bq = e.target.value; renderBuscar(); });
+$('#bres').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; st.trailer = b.dataset.t; save(); show('trailer'); render(); });
+st.bq = ls.get(KEY + 'bq', ''); $('#bq').value = st.bq;
+
 let META = null, applying = false; const DONE = new Set();
 function applyUpdates(){
   if (applying || !META || !loaded || !ITEMS.length) return;
@@ -616,8 +666,8 @@ function applyUpdates(){
   store.write(changes, { trailer: ts, tipo: '', pipa: '', esp: '', delta: 0, antes: 0, despues: 0, quien: quien || 'Sistema', tipo2: 'hoja', flag: U.id })
     .catch(showError).finally(() => { applying = false; });
 }
-function render(){ renderWho(); renderTrailer(); renderTotales(); renderMovs(); }
-const VIEWS = ['trailer', 'totales', 'importar', 'historial'];
+function render(){ renderWho(); renderTrailer(); renderBuscar(); renderTotales(); renderMovs(); }
+const VIEWS = ['trailer', 'buscar', 'totales', 'importar', 'historial'];
 function show(v){
   st.view = v; save();
   VIEWS.forEach(k => { const el = $('#view-' + k); el.hidden = k !== v; el.style.display = k === v ? 'flex' : 'none'; $('#tab-' + k).setAttribute('aria-selected', k === v); });
