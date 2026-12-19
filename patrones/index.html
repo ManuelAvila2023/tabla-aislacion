@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patrones de Aislación</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patrones">
+<meta name="theme-color" content="#1d4f91">
+<style>
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url("../fonts/inter-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url("../fonts/inter-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url("../fonts/inter-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+/* Layout: one-column shop tool — pattern index (cards), pattern page (calculator + book pages), full-screen zoom viewer */
+:root{
+  --bg:#eef2f7; --surface:#ffffff; --fg:#14202e; --muted:#5a6878; --line:#d3dbe6;
+  --accent:#1d4f91; --accent-fg:#ffffff; --accent-soft:#dde8f6;
+  --red:#c0262d; --green:#16794a; --blue:#1d4f91;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1620; --surface:#18212d; --fg:#e8eef6; --muted:#9aa9bb; --line:#2b3746;
+  --accent:#6ea2e6; --accent-fg:#0b1420; --accent-soft:#1d2d44; --red:#ff7b7b; --green:#5fd39a; --blue:#8bb8f0;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.45 var(--body);-webkit-tap-highlight-color:transparent}
+.wrap{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:10px}
+h1{font:700 1.9rem/1 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0;flex:1}
+h2{font:700 1.6rem/1.05 var(--display);margin:0;text-transform:uppercase;letter-spacing:.02em}
+h3{font:700 1.15rem/1.1 var(--display);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-fg);font:600 1.1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.small{min-height:36px;padding:4px 12px;font-size:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.note{color:var(--muted);font-size:.92rem;margin:6px 0 0}
+.label{font:600 .95rem var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:4px 2px 8px}
+input,select{font:600 1.15rem var(--display);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);min-height:44px;width:100%}
+.search{font:500 1.05rem var(--body)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pat{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.pat img{width:100%;aspect-ratio:1070/900;object-fit:cover;object-position:top;background:#fff;display:block;border-bottom:1px solid var(--line)}
+.pat .n{padding:8px 10px 10px;font:600 1.12rem/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.pat .tag{display:inline-block;margin-top:5px;font:600 .72rem var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:99px}
+.top{display:flex;align-items:center;gap:10px}
+.back{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:700 1.3rem var(--display)}
+.pages{display:flex;flex-direction:column;gap:12px}
+.page{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;position:relative}
+.page img{width:100%;display:block;aspect-ratio:1070/1653}
+.page .zoom{position:absolute;right:8px;bottom:8px;background:rgba(20,32,46,.82);color:#fff;font:600 .85rem var(--body);padding:5px 10px;border-radius:99px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font:600 .8rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.form .full{grid-column:1/-1}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;min-height:38px;border:0;background:transparent;font:600 .95rem var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+.meas{border:1px dashed var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.meas .t{font:700 1rem var(--display);text-transform:uppercase;letter-spacing:.05em}
+.meas .d{font:600 .95rem var(--body);color:var(--muted)}
+.meas .d b{color:var(--fg);font:700 1.2rem var(--display)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.res div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.res .k{font:600 .72rem var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.res .v{font:700 1.45rem/1.1 var(--display)}
+.res .big{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font:600 .75rem var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.v{font:700 1.2rem var(--display);text-align:right}
+th.v{text-align:right}
+.svgbox{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;overflow:hidden}
+.svgbox svg{width:100%;height:auto;display:block}
+.warn{background:#fff3d6;color:#6b4500;border-radius:10px;padding:8px 10px;font-size:.92rem;margin-top:10px}
+.sec{display:flex;flex-direction:column;gap:6px}
+details.calc summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.calc summary::-webkit-details-marker{display:none}
+details.calc summary::after{content:"＋";font:700 1.4rem var(--display);color:var(--accent)}
+details.calc[open] summary::after{content:"－"}
+details.calc summary h3{margin:0}
+.offline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+/* viewer */
+#viewer{position:fixed;inset:0;background:#0b0f14;z-index:50;display:none;touch-action:none;overflow:hidden}
+#viewer.on{display:block}
+#viewer img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;background:#fff}
+.vbar{position:absolute;left:0;right:0;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;z-index:2;pointer-events:none}
+.vbar.t{top:0;padding-top:calc(env(safe-area-inset-top) + 10px)}
+.vbar.b{bottom:0;padding-bottom:calc(env(safe-area-inset-bottom) + 12px);justify-content:center}
+.vbar button{pointer-events:auto;min-width:46px;min-height:46px;border-radius:12px;border:0;background:rgba(255,255,255,.92);color:#14202e;font:700 1.25rem var(--display);padding:0 14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.vbar .cnt{pointer-events:none;color:#fff;font:600 1rem var(--display);background:rgba(0,0,0,.5);padding:6px 12px;border-radius:99px}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Patrones</h1>
+  </header>
+
+  <main id="v-list" class="sec" style="gap:14px">
+    <input type="search" id="q" class="search" placeholder="Buscar patrón (ej. trompa, T, cono)" aria-label="Buscar patrón" autocomplete="off">
+    <div id="cats" class="sec" style="gap:18px"></div>
+    <div class="card offline">
+      <div style="flex:1;min-width:200px"><h3 style="margin:0">Usar sin internet</h3><p class="note" id="off-msg">Guarde todas las páginas del libro en el teléfono para verlas en el trabajo sin señal.</p></div>
+      <button class="btn ghost" type="button" id="off-btn">Guardar libro</button>
+    </div>
+    <button class="btn ghost" type="button" id="all-btn">Ver el libro completo</button>
+  </main>
+
+  <main id="v-pat" class="sec" style="gap:14px" hidden>
+    <div class="top"><button class="back" type="button" id="back" aria-label="Volver">‹</button><h2 id="pt"></h2></div>
+    <div id="calcs" class="sec" style="gap:12px"></div>
+    <p class="label" id="pl">Páginas del libro</p>
+    <div class="pages" id="pages"></div>
+  </main>
+</div>
+
+<div id="viewer" role="dialog" aria-label="Página del libro">
+  <img id="vimg" alt="">
+  <div class="vbar t"><span class="cnt" id="vcnt"></span><button type="button" id="vclose" aria-label="Cerrar">✕</button></div>
+  <div class="vbar b"><button type="button" id="vprev" aria-label="Página anterior">‹</button><button type="button" id="vout" aria-label="Alejar">−</button><button type="button" id="vfit">Ajustar</button><button type="button" id="vin" aria-label="Acercar">+</button><button type="button" id="vnext" aria-label="Página siguiente">›</button></div>
+</div>
+
+<script src="datos.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- libro: páginas del PDF agrupadas por patrón (en orden del libro) ----------
+const CATS = [
+  { n: 'T, monturas y Y', ps: [
+    { id: 't', n: 'T', p: [15, 14], c: ['base', 'tee'], k: 'tee te t' },
+    { id: 't2', n: 'T (otro método)', p: [17, 16], c: ['base', 'tee'], k: 'tee te t' },
+    { id: 'montura', n: 'Montura', p: [19, 18], c: ['base', 'tee'], k: 'montura silla saddle' },
+    { id: 'tee-entera', n: 'Montura o Tee entera', p: [21, 20], c: ['base', 'tee'], k: 'tee te entera montura' },
+    { id: 'y', n: '"Y"', p: [39, 38], c: ['base'], k: 'y ye lateral' },
+    { id: 'y-des', n: '"Y" desigual o herradura', p: [41, 40], c: ['base'], k: 'y desigual herradura' },
+    { id: 'chaleco-y', n: 'Chaleco de la "Y" desigual', p: [43, 42], c: ['base'], k: 'chaleco y desigual' },
+    { id: 'pantalon', n: 'Pantalón en 45°', p: [61, 60], c: ['base'], k: 'pantalon pantalón 45' },
+  ]},
+  { n: 'Codos', ps: [
+    { id: 'c90-3', n: '90° en 3 partes', p: [29, 28], c: ['base'], k: 'codo 90 tres gajos' },
+    { id: 'c90-4', n: '90° en 4 partes', p: [23, 22], c: ['base'], k: 'codo 90 cuatro gajos' },
+    { id: 'c90-16', n: '90° en 16 partes', p: [25, 24], c: ['base'], k: 'codo 90 dieciseis gajos' },
+    { id: 'c90-16b', n: '90° en 16 partes (menos pasos)', p: [27, 26], c: ['base'], k: 'codo 90 dieciseis gajos' },
+    { id: 'stove90', n: 'Stove pipe en 90°', p: [31, 30], c: ['base'], k: 'stove pipe estufa 90' },
+    { id: 'stove45', n: 'Stove pipe en 45°', p: [33, 32], c: ['base'], k: 'stove pipe estufa 45' },
+  ]},
+  { n: 'Reducciones y tapas', ps: [
+    { id: 'trompa', n: 'Trompa de marrano', p: [51, 50], c: ['base', 'trompa'], k: 'trompa marrano hocico puerco ocico reduccion excentrica reducer' },
+    { id: 'trompa2', n: 'Trompa de marrano (otro método)', p: [53, 52], c: ['base', 'trompa'], k: 'trompa marrano hocico puerco ocico reduccion excentrica reducer' },
+    { id: 'cono', n: 'Cono', p: [49, 48], c: ['base', 'cono'], k: 'cono reduccion concentrica reducer' },
+    { id: 'pico', n: 'Pico de águila', p: [35, 34], c: ['base'], k: 'pico aguila' },
+    { id: 'chaleco-pico', n: 'Chaleco del pico de águila', p: [37, 36], c: ['base'], k: 'chaleco pico aguila' },
+    { id: 'gajos', n: 'Gajos de cabeza', p: [45, 44], c: ['base'], k: 'gajos cabeza tapa head' },
+    { id: 'gajos-curva', n: 'Gajos de cabeza con curva', p: [47], c: ['base'], k: 'gajos cabeza curva tapa' },
+    { id: 'bevel', n: 'Bevel', p: [46], c: ['base'], k: 'bevel brida flange' },
+  ]},
+  { n: 'Transiciones', ps: [
+    { id: 'cuad-red', n: 'Cuadrado a redondo', p: [55, 54], c: ['base'], k: 'cuadrado redondo transicion' },
+    { id: 'rect-red', n: 'Rectangular a redondo', p: [57, 56], c: ['base'], k: 'rectangular redondo transicion' },
+    { id: 'red-rect', n: 'Redondo a rectangular o cuadrado', p: [59, 58], c: ['base'], k: 'redondo rectangular cuadrado transicion' },
+  ]},
+  { n: 'Reglas y tablas', ps: [
+    { id: 'regla2', n: 'Regla de 2 pies', p: [2], c: [], k: 'regla 2 pies' },
+    { id: 'regla1', n: 'Regla de 1 pie', p: [3], c: [], k: 'regla 1 pie' },
+    { id: 'corte', n: 'Corte de lámina (letras)', p: [4], c: ['base'], k: 'corte lamina letras tabla' },
+    { id: 'letras', n: 'Espesor de aislación (letras)', p: [5], c: ['base'], k: 'espesor letras tabla' },
+    { id: 'formulas', n: 'Fórmulas para 90s', p: [7], c: [], k: 'formula 90 radio' },
+    { id: 'rl', n: 'Medidas 90s radio largo', p: [6, 9, 8], c: [], k: 'medidas 90 radio largo tabla' },
+    { id: 'rc', n: 'Medidas 90s radio corto', p: [11, 10], c: [], k: 'medidas 90 radio corto tabla' },
+    { id: 'al45', n: 'Números 45s de aluminio', p: [12], c: [], k: 'numeros 45 aluminio' },
+    { id: 'al90', n: 'Números 90s de aluminio', p: [13], c: [], k: 'numeros 90 aluminio' },
+  ]},
+];
+const ALL = CATS.flatMap(c => c.ps);
+const BOOK = [1, 2, 3, 4, 5, 7, 6, 9, 8, 11, 10, 13, 12, ...Array.from({ length: 24 }, (_, i) => [15 + 2 * i, 14 + 2 * i]).flat().filter(p => p <= 61)];
+const img = p => `img/p${String(p).padStart(2, '0')}.webp`;
+const th = p => `th/p${String(p).padStart(2, '0')}.webp`;
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// ---------- medidas ----------
+const num = s => { s = String(s).trim().replace(',', '.').replace(/["”]/g, ''); if (!s) return NaN; let t = 0;
+  for (const part of s.split(/[\s-]+/).filter(Boolean)) { if (part.includes('/')) { const [a, b] = part.split('/').map(Number); if (!b) return NaN; t += a / b; } else { const v = Number(part); if (isNaN(v)) return NaN; t += v; } } return t; };
+const fr = x => { if (!isFinite(x)) return '—'; const neg = x < 0; x = Math.abs(x); const n = Math.round(x * 16), w = Math.floor(n / 16); let r = n % 16, d = 16;
+  if (!r) return (neg ? '-' : '') + w + '"'; while (r % 2 === 0) { r /= 2; d /= 2; } return (neg ? '-' : '') + (w ? w + ' ' : '') + r + '/' + d + '"'; };
+const deg = x => (Math.round(x * 10) / 10).toLocaleString('es-US') + '°';
+const letraDe = (p, e) => (D.tabla[p] || [])[e] || '';
+const diamDe = (p, e) => { const L = letraDe(p, e); const c = L && D.corte.find(r => r.L === L); return c ? num(c.v[0]) : NaN; };
+
+const ls = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+const M = ls.get('pat-m', {});   // medidas guardadas por clave
+const saveM = () => ls.set('pat-m', M);
+
+// Selector de medida: pipa + espesor (de la tabla) o diámetro escrito.
+function medida(key, titulo, defP, defE){
+  const s = M[key] = Object.assign({ modo: 'tabla', p: D.pipas.indexOf(defP), e: D.esp.indexOf(defE), d: '' }, M[key] || {});
+  const opP = D.pipas.map((x, i) => `<option value="${i}"${i === s.p ? ' selected' : ''}>${x}"</option>`).join('');
+  const opE = D.esp.map((x, i) => `<option value="${i}"${i === s.e ? ' selected' : ''}>${x}"</option>`).join('');
+  return `<div class="meas" data-k="${key}"><div class="t">${titulo}</div>
+    <div class="seg"><button type="button" data-modo="tabla" aria-pressed="${s.modo === 'tabla'}">Pipa y aislación</button><button type="button" data-modo="d" aria-pressed="${s.modo === 'd'}">Escribir diámetro</button></div>
+    <div class="form" ${s.modo === 'tabla' ? '' : 'hidden'}><label>Pipa<select data-f="p">${opP}</select></label><label>Aislación<select data-f="e">${opE}</select></label></div>
+    <div class="form" ${s.modo === 'd' ? '' : 'hidden'}><label class="full">Diámetro de aislación (pulgadas)<input data-f="d" inputmode="text" placeholder="Ej. 12 1/2" value="${esc(s.d)}"></label></div>
+    <div class="d" data-out></div></div>`;
+}
+function valor(key){
+  const s = M[key]; if (!s) return NaN;
+  return s.modo === 'd' ? num(s.d) : diamDe(s.p, s.e);
+}
+function descr(key){
+  const s = M[key], v = valor(key);
+  if (s.modo === 'd') return isFinite(v) && v > 0 ? `Diámetro: <b>${fr(v)}</b>` : 'Escriba el diámetro, por ejemplo 12 1/2';
+  if (!isFinite(v)) return `La tabla no tiene ${D.pipas[s.p]}" con ${D.esp[s.e]}" de aislación. Escoja otra o escriba el diámetro.`;
+  return `Letra <b>${letraDe(s.p, s.e)}</b> · diámetro de aislación <b>${fr(v)}</b>`;
+}
+
+// ---------- calculadoras ----------
+const CALC = {
+  base: {
+    t: 'Medidas básicas',
+    html: () => medida('base', 'Diámetro de aislación', '4', '1 1/2') + '<div data-res></div>',
+    calc(){
+      const Dm = valor('base'); if (!(Dm > 0)) return '';
+      const C = Math.PI * Dm;
+      return `<div class="res">
+        <div><div class="k">Diámetro</div><div class="v">${fr(Dm)}</div></div>
+        <div><div class="k">Radio</div><div class="v">${fr(Dm / 2)}</div></div>
+        <div><div class="k">¼ del diámetro</div><div class="v">${fr(Dm / 4)}</div></div>
+        <div><div class="k">Circunferencia</div><div class="v">${fr(C)}</div></div>
+        <div><div class="k">½ circunferencia</div><div class="v">${fr(C / 2)}</div></div>
+        <div><div class="k">¼ circunferencia</div><div class="v">${fr(C / 4)}</div></div>
+        <div><div class="k">⅛ circunferencia</div><div class="v">${fr(C / 8)}</div></div>
+        <div><div class="k">1/16 circunferencia</div><div class="v">${fr(C / 16)}</div></div>
+      </div><p class="note">Circunferencia = diámetro × 3.1416. Agregue el traslape (lap) que indique el patrón.</p>`;
+    }
+  },
+  tee: {
+    t: 'Medidas de la T / montura',
+    html: () => medida('teeP', 'Tubo principal (el grande)', '6', '1 1/2') + medida('teeR', 'Ramal (el que llega)', '4', '1 1/2') +
+      `<div class="form" style="margin-top:4px"><label class="full">Divisiones alrededor del ramal<select id="tee-n"><option value="16">16</option><option value="32">32 (más exacto, tubos grandes)</option></select></label></div><div data-res></div>`,
+    calc(){
+      let Dp = valor('teeP'), Dr = valor('teeR'); if (!(Dp > 0 && Dr > 0)) return '';
+      let swap = '';
+      if (Dr > Dp) { [Dp, Dr] = [Dr, Dp]; swap = '<div class="warn">El ramal era más grande que el principal; se cambiaron de lugar.</div>'; }
+      const n = Number(($('#tee-n') || {}).value) || 16, R = Dp / 2, r = Dr / 2, C = Math.PI * Dr, q = n / 4;
+      const rows = [];
+      for (let k = 0; k <= q; k++) {
+        const th = 2 * Math.PI * k / n, y = r * Math.sin(th);
+        rows.push({ k: k + 1, h: R - Math.sqrt(Math.max(0, R * R - y * y)), a: r * Math.cos(th), w: R * Math.asin(Math.min(1, y / R)) });
+      }
+      const hmax = rows[rows.length - 1].h;
+      // dibujo del patrón del ramal (desarrollo)
+      const W = 640, pad = 22, sx = (W - 2 * pad) / C, Hd = Math.max(150, Math.min(300, hmax * sx + 60));
+      const sy = hmax > 0 ? (Hd - 60) / hmax : 1, base = 34;
+      let pts = []; for (let i = 0; i <= 160; i++) { const th = 2 * Math.PI * i / 160, y = r * Math.sin(th); pts.push([pad + C * i / 160 * sx, base + (R - Math.sqrt(Math.max(0, R * R - y * y))) * sy]); }
+      let lines = ''; for (let k = 0; k <= n; k++) { const x = pad + C * k / n * sx; const th = 2 * Math.PI * k / n, y = r * Math.sin(th); const h = R - Math.sqrt(Math.max(0, R * R - y * y));
+        lines += `<line x1="${x}" y1="${base}" x2="${x}" y2="${base + h * sy}" stroke="#16794a" stroke-width="1.5"/>`;
+        const lab = k % q === 0 ? '' : ''; if (k <= q) lines += `<text x="${x}" y="${base - 8}" font-size="20" text-anchor="middle" fill="#14202e" font-weight="700">${k + 1}</text>`; }
+      const exag = Math.abs(sy - sx) / sx > .05;
+      const svg = `<svg viewBox="0 0 ${W} ${Hd + 20}" role="img" aria-label="Patrón del ramal"><rect width="${W}" height="${Hd + 20}" fill="#fff"/>
+        <line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="#1d4f91" stroke-width="2"/>${lines}
+        <polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#c0262d" stroke-width="2.5"/>
+        <text x="${W / 2}" y="${Hd + 14}" font-size="16" text-anchor="middle" fill="#5a6878">Circunferencia del ramal ${fr(C)} · ${n} divisiones de ${fr(C / n)}${exag ? ' · alto no está a escala' : ''}</text></svg>`;
+      return swap + `<div class="res">
+        <div><div class="k">Circunferencia del ramal</div><div class="v">${fr(C)}</div></div>
+        <div><div class="k">Cada división (${n})</div><div class="v">${fr(C / n)}</div></div>
+        <div class="big"><div class="k">Lo más hondo del corte (línea ${q + 1})</div><div class="v">${fr(hmax)}</div></div></div>
+        <h3 style="margin-top:14px">Patrón del ramal</h3>
+        <p class="note">Raye una línea recta (azul) y divídala en ${n} partes de ${fr(C / n)}. En cada línea baje la medida de la tabla y conecte los puntos (curva roja). De la línea 1 a la ${q + 1} es un cuarto; los otros tres cuartos son iguales (reflejo).</p>
+        <table><thead><tr><th>Línea</th><th class="v">Bajar</th></tr></thead><tbody>${rows.map(o => `<tr><td>Línea ${o.k}</td><td class="v">${fr(o.h)}</td></tr>`).join('')}</tbody></table>
+        <div class="svgbox">${svg}</div>
+        <h3 style="margin-top:14px">Agujero en el tubo principal</h3>
+        <p class="note">Desde el centro del agujero: "a lo largo" se mide sobre el largo del tubo; "a cada lado" se mide alrededor del tubo (con cinta o lámina).</p>
+        <table><thead><tr><th>Línea</th><th class="v">A lo largo</th><th class="v">A cada lado</th></tr></thead><tbody>${rows.map(o => `<tr><td>Línea ${o.k}</td><td class="v">${fr(o.a)}</td><td class="v">${fr(o.w)}</td></tr>`).join('')}</tbody></table>
+        <p class="note">Medidas calculadas con el diámetro de aislación de los dos tubos (ramal a 90°, centrado). Confírmelas con el método del libro antes de cortar.</p>`;
+    }
+  },
+  cono: {
+    t: 'Medidas del cono',
+    html: () => medida('conoG', 'Lado grande', '8', '1 1/2') + medida('conoC', 'Lado chico', '4', '1 1/2') +
+      `<div class="form"><label class="full">Largo del cono (distancia deseada, pulgadas)<input id="cono-l" inputmode="text" placeholder="Ej. 10" value="${esc(ls.get('pat-conol', '10'))}"></label></div><div data-res></div>`,
+    calc(){
+      const G = valor('conoG'), c = valor('conoC'), L = num(($('#cono-l') || {}).value);
+      if (!(G > 0 && c >= 0 && L > 0)) return '<p class="note">Ponga las dos medidas y el largo.</p>';
+      if (!(G > c)) return '<div class="warn">El lado grande tiene que ser más grande que el chico.</div>';
+      const s = Math.hypot(L, (G - c) / 2), Ro = s * G / (G - c), Ri = Ro - s, ang = 360 * (G / 2) / Ro;
+      const cuerda = ang >= 180 ? NaN : 2 * Ro * Math.sin(ang * Math.PI / 360);
+      // dibujo
+      const W = 640, H = 330, a = ang * Math.PI / 180, cx = W / 2;
+      const pr = []; for (let i = 0; i <= 80; i++) { const t = -a / 2 + a * i / 80; pr.push([Math.sin(t), -Math.cos(t)]); }
+      const xs = pr.map(p => p[0] * Ro), ys = pr.map(p => p[1] * Ro).concat([0]);
+      const minx = Math.min(...xs, 0), maxx = Math.max(...xs, 0), miny = Math.min(...ys), maxy = Math.max(...ys, pr.reduce((m, p) => Math.max(m, p[1] * Ri), -Infinity));
+      const sc = Math.min((W - 40) / (maxx - minx || 1), (H - 40) / (maxy - miny || 1));
+      const X = x => 20 + (x - minx) * sc, Y = y => 20 + (y - miny) * sc;
+      const outer = pr.map(p => `${X(p[0] * Ro).toFixed(1)},${Y(p[1] * Ro).toFixed(1)}`), inner = pr.map(p => `${X(p[0] * Ri).toFixed(1)},${Y(p[1] * Ri).toFixed(1)}`).reverse();
+      const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrón del cono"><rect width="${W}" height="${H}" fill="#fff"/>
+        <polygon points="${outer.concat(inner).join(' ')}" fill="#dde8f6" stroke="#1d4f91" stroke-width="2"/>
+        <line x1="${X(0)}" y1="${Y(0)}" x2="${X(pr[0][0] * Ro)}" y2="${Y(pr[0][1] * Ro)}" stroke="#16794a" stroke-dasharray="5 4"/>
+        <line x1="${X(0)}" y1="${Y(0)}" x2="${X(pr[80][0] * Ro)}" y2="${Y(pr[80][1] * Ro)}" stroke="#16794a" stroke-dasharray="5 4"/>
+        <circle cx="${X(0)}" cy="${Y(0)}" r="4" fill="#c0262d"/><text x="${X(0) + 8}" y="${Y(0) - 6}" font-size="13" fill="#c0262d" font-weight="700">Centro</text></svg>`;
+      return `<div class="res">
+        <div><div class="k">Radio grande (arco grande)</div><div class="v">${fr(Ro)}</div></div>
+        <div><div class="k">Radio chico (arco chico)</div><div class="v">${fr(Ri)}</div></div>
+        <div><div class="k">Largo inclinado</div><div class="v">${fr(s)}</div></div>
+        <div><div class="k">Ángulo de abertura</div><div class="v">${deg(ang)}</div></div>
+        <div><div class="k">Arco grande (circunf.)</div><div class="v">${fr(Math.PI * G)}</div></div>
+        <div><div class="k">Arco chico (circunf.)</div><div class="v">${fr(Math.PI * c)}</div></div>
+        <div><div class="k">1/16 arco grande</div><div class="v">${fr(Math.PI * G / 16)}</div></div>
+        <div><div class="k">Abertura (cuerda)</div><div class="v">${isFinite(cuerda) ? fr(cuerda) : 'más de media vuelta'}</div></div></div>
+        <p class="note">Desde el centro raye el arco grande y el arco chico. Camine el compás 16 veces 1/16 del arco grande y agregue el traslape (lap). Sin traslape ni crimp.</p>
+        <div class="svgbox">${svg}</div>`;
+    }
+  },
+  trompa: {
+    t: 'Medidas de la trompa',
+    html: () => medida('trG', 'Lado grande (alto grande)', '8', '1 1/2') + medida('trC', 'Lado chico (alto chico)', '4', '1 1/2') +
+      `<div class="form"><label>Largo de la trompa (pulgadas)<input id="tr-l" inputmode="text" placeholder="Ej. 12" value="${esc(ls.get('pat-trl', '12'))}"></label>
+      <label>Divisiones del medio círculo<select id="tr-n"><option value="6">6 (como el libro)</option><option value="8">8</option><option value="12">12</option></select></label></div><div data-res></div>`,
+    calc(){
+      const G = valor('trG'), c = valor('trC'), L = num(($('#tr-l') || {}).value), n = Number(($('#tr-n') || {}).value) || 6;
+      if (!(G > 0 && c > 0 && L > 0)) return '<p class="note">Ponga las dos medidas y el largo.</p>';
+      if (!(G > c)) return '<div class="warn">El lado grande tiene que ser más grande que el chico.</div>';
+      const R = G / 2, r = c / 2;
+      const P = k => { const t = Math.PI * k / n; return [0, R * Math.sin(t), R * (1 - Math.cos(t))]; };
+      const Q = k => { const t = Math.PI * k / n; return [L, r * Math.sin(t), r * (1 - Math.cos(t))]; };
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      const cg = 2 * R * Math.sin(Math.PI / (2 * n)), cc = 2 * r * Math.sin(Math.PI / (2 * n));
+      const lin = [];
+      for (let k = 1; k <= n; k++) { lin.push({ n: 2 * k - 1, v: dist(P(k - 1), Q(k)), tipo: 'diag' }); lin.push({ n: 2 * k, v: dist(Q(k), P(k)), tipo: 'recta' }); }
+      // desarrollo (triangulación como en el libro): chico a la izquierda, grande a la derecha
+      const inter = (A, ra, B, rb, away) => { const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy); const a = (ra * ra - rb * rb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ra * ra - a * a));
+        const mx = A[0] + a * dx / d, my = A[1] + a * dy / d, p1 = [mx - h * dy / d, my + h * dx / d], p2 = [mx + h * dy / d, my - h * dx / d];
+        const side = p => (B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0]); return away && Math.sign(side(p1)) === Math.sign(side(away)) ? p2 : (away ? p1 : (p1[1] > p2[1] ? p1 : p2)); };
+      const q = [[0, 0]], p = [[L, 0]];
+      for (let k = 1; k <= n; k++) {
+        q[k] = inter(q[k - 1], cc, p[k - 1], lin[2 * k - 2].v, k === 1 ? null : p[k - 2]);
+        p[k] = inter(p[k - 1], cg, q[k], lin[2 * k - 1].v, q[k - 1]);
+      }
+      const allp = q.concat(p), xs = allp.map(v => v[0]), ys = allp.map(v => v[1]);
+      const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+      const W = 640, H = Math.round(Math.min(900, Math.max(260, (W - 50) * (maxy - miny) / (maxx - minx || 1) + 50)));
+      const sc = Math.min((W - 50) / (maxx - minx || 1), (H - 50) / (maxy - miny || 1));
+      const X = x => 25 + (x - minx) * sc, Y = y => H - 25 - (y - miny) * sc;
+      let g = `<polygon points="${q.map(v => `${X(v[0]).toFixed(1)},${Y(v[1]).toFixed(1)}`).concat(p.slice().reverse().map(v => `${X(v[0]).toFixed(1)},${Y(v[1]).toFixed(1)}`)).join(' ')}" fill="#dde8f6" stroke="#1d4f91" stroke-width="2"/>`;
+      g += `<line x1="${X(q[0][0])}" y1="${Y(q[0][1])}" x2="${X(p[0][0])}" y2="${Y(p[0][1])}" stroke="#c0262d" stroke-width="2.5"/>`;
+      for (let k = 1; k <= n; k++) {
+        const d1 = [p[k - 1], q[k]], d2 = [q[k], p[k]];
+        g += `<line x1="${X(d1[0][0])}" y1="${Y(d1[0][1])}" x2="${X(d1[1][0])}" y2="${Y(d1[1][1])}" stroke="#16794a" stroke-dasharray="6 4" stroke-width="1.5"/>`;
+        if (k < n) g += `<line x1="${X(d2[0][0])}" y1="${Y(d2[0][1])}" x2="${X(d2[1][0])}" y2="${Y(d2[1][1])}" stroke="#1d4f91" stroke-width="1.5"/>`;
+        const m1 = [(d1[0][0] + d1[1][0]) / 2, (d1[0][1] + d1[1][1]) / 2], m2 = [(d2[0][0] + d2[1][0]) / 2, (d2[0][1] + d2[1][1]) / 2];
+        g += `<text x="${X(m1[0])}" y="${Y(m1[1]) + 4}" font-size="20" fill="#16794a" font-weight="700" text-anchor="middle">${2 * k - 1}</text>`;
+        g += `<text x="${X(m2[0])}" y="${Y(m2[1]) - 3}" font-size="20" fill="#1d4f91" font-weight="700" text-anchor="middle">${2 * k}</text>`;
+      }
+      g += `<text x="${X((q[0][0] + p[0][0]) / 2)}" y="${Y(0) + 16}" font-size="16" fill="#c0262d" text-anchor="middle" font-weight="700">Largo ${fr(L)}</text>`;
+      const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mitad del patrón de la trompa"><rect width="${W}" height="${H}" fill="#fff"/>${g}</svg>`;
+      return `<div class="res">
+        <div><div class="k">Compás chico (división del arco chico)</div><div class="v">${fr(cc)}</div></div>
+        <div><div class="k">Compás grande (división del arco grande)</div><div class="v">${fr(cg)}</div></div>
+        <div class="big"><div class="k">Largo de la trompa (línea de abajo)</div><div class="v">${fr(L)}</div></div></div>
+        <h3 style="margin-top:14px">Medidas de las líneas</h3>
+        <p class="note">Son las medidas que el libro saca en la figura 3. Use los 4 pasos del libro: compás chico desde el lado chico, línea impar desde el lado grande, compás grande desde el lado grande, línea par desde el punto chico.</p>
+        <table><thead><tr><th>Línea</th><th class="v">Medida</th></tr></thead><tbody>${lin.map(o => `<tr><td>Línea #${o.n} <span class="note" style="margin:0">${o.tipo === 'diag' ? '(cruzada)' : '(recta)'}</span></td><td class="v">${fr(o.v)}</td></tr>`).join('')}</tbody></table>
+        <div class="svgbox">${svg}</div>
+        <p class="note">Esto es la mitad del patrón (lado chico a la izquierda). La otra mitad es igual, al reflejo. Trompa con un lado plano (abajo derecho), como en el libro. Agregue traslape y crimp.</p>`;
+    }
+  }
+};
+
+// ---------- vistas ----------
+let cur = null;
+function renderList(){
+  const q = norm($('#q').value.trim());
+  $('#cats').innerHTML = CATS.map(c => {
+    const ps = c.ps.filter(p => !q || norm(p.n + ' ' + p.k).includes(q));
+    if (!ps.length) return '';
+    return `<section><p class="label">${esc(c.n)}</p><div class="grid">${ps.map(p => `<button type="button" class="pat" data-id="${p.id}"><img src="${th(p.p[0])}" alt="" loading="lazy"><span class="n">${esc(p.n)}${p.c.length > 1 ? '<br><span class="tag">Calcula medidas</span>' : ''}</span></button>`).join('')}</div></section>`;
+  }).join('') || '<div class="card"><p class="note" style="margin:0">No hay un patrón con ese nombre.</p></div>';
+}
+function openPat(id, push = true){
+  const p = id === 'libro' ? { id: 'libro', n: 'Libro completo', p: BOOK, c: [] } : ALL.find(x => x.id === id);
+  if (!p) return showList(false);
+  cur = p;
+  $('#v-list').hidden = true; $('#v-pat').hidden = false;
+  $('#pt').textContent = p.n;
+  $('#calcs').innerHTML = p.c.map((k, i) => `<details class="card calc" data-c="${k}" ${i === p.c.length - 1 ? 'open' : ''}><summary><h3>${CALC[k].t}</h3></summary><div style="margin-top:10px" class="sec">${CALC[k].html()}</div></details>`).join('');
+  if (p.id === 'tee' || p.c.includes('tee')) { const s = $('#tee-n'); if (s) s.value = ls.get('pat-teen', '16'); }
+  if (p.c.includes('trompa')) { const s = $('#tr-n'); if (s) s.value = ls.get('pat-trn', '6'); }
+  $('#pl').textContent = p.p.length === 1 ? 'Página del libro' : `Páginas del libro (${p.p.length})`;
+  $('#pages').innerHTML = p.p.map((n, i) => `<button type="button" class="page" data-i="${i}"><img src="${img(n)}" alt="Página ${i + 1} de ${esc(p.n)}" loading="lazy"><span class="zoom">🔍 Ampliar</span></button>`).join('');
+  recalc();
+  if (push) history.pushState({ id }, '', '#' + id);
+  window.scrollTo(0, 0);
+}
+function showList(push = true){
+  cur = null; $('#v-pat').hidden = true; $('#v-list').hidden = false;
+  if (push) history.pushState({}, '', location.pathname);
+}
+function recalc(){
+  document.querySelectorAll('.meas').forEach(el => { el.querySelector('[data-out]').innerHTML = descr(el.dataset.k); });
+  document.querySelectorAll('details.calc').forEach(d => { const r = d.querySelector('[data-res]'); if (r) r.innerHTML = CALC[d.dataset.c].calc(); });
+}
+$('#calcs').addEventListener('click', e => {
+  const b = e.target.closest('[data-modo]'); if (!b) return;
+  const m = b.closest('.meas'), k = m.dataset.k; M[k].modo = b.dataset.modo; saveM();
+  m.querySelectorAll('[data-modo]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const fs = m.querySelectorAll('.form'); fs[0].hidden = M[k].modo !== 'tabla'; fs[1].hidden = M[k].modo !== 'd';
+  recalc();
+});
+const onField = e => {
+  const t = e.target;
+  if (t.dataset.f) { const k = t.closest('.meas').dataset.k; M[k][t.dataset.f] = t.dataset.f === 'd' ? t.value : Number(t.value); saveM(); }
+  if (t.id === 'cono-l') ls.set('pat-conol', t.value);
+  if (t.id === 'tr-l') ls.set('pat-trl', t.value);
+  if (t.id === 'tr-n') ls.set('pat-trn', t.value);
+  if (t.id === 'tee-n') ls.set('pat-teen', t.value);
+  // mismo valor en las demás calculadoras abiertas (p. ej. base) no se toca
+  recalc();
+};
+$('#calcs').addEventListener('input', onField);
+$('#calcs').addEventListener('change', onField);
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openPat(b.dataset.id); });
+$('#q').addEventListener('input', renderList);
+$('#back').onclick = () => { if (history.state && history.state.id) history.back(); else showList(); };
+$('#all-btn').onclick = () => openPat('libro');
+$('#pages').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) openViewer(Number(b.dataset.i)); });
+window.addEventListener('popstate', () => {
+  if ($('#viewer').classList.contains('on')) { closeViewer(false); return; }
+  const id = location.hash.slice(1); if (id) openPat(id, false); else showList(false);
+});
+
+// ---------- visor con zoom ----------
+const V = { i: 0, s: 1, x: 0, y: 0, fit: 1, pts: new Map(), start: null, lastTap: 0 };
+const vimg = $('#vimg'), viewer = $('#viewer');
+function apply(){ vimg.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`; }
+function clamp(){
+  const w = vimg.naturalWidth * V.s, h = vimg.naturalHeight * V.s, W = viewer.clientWidth, H = viewer.clientHeight;
+  V.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, V.x));
+  V.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, V.y));
+}
+function fit(){ const W = viewer.clientWidth, H = viewer.clientHeight; V.fit = Math.min(W / vimg.naturalWidth, H / vimg.naturalHeight); V.s = V.fit; clamp(); apply(); }
+function zoomAt(f, cx, cy){ const ns = Math.max(V.fit, Math.min(V.fit * 6, V.s * f)); const k = ns / V.s; V.x = cx - (cx - V.x) * k; V.y = cy - (cy - V.y) * k; V.s = ns; clamp(); apply(); }
+function loadV(){ const n = cur.p[V.i]; $('#vcnt').textContent = `${V.i + 1} / ${cur.p.length}`; $('#vprev').disabled = V.i === 0; $('#vnext').disabled = V.i === cur.p.length - 1;
+  vimg.onload = fit; vimg.src = img(n); if (vimg.complete && vimg.naturalWidth) fit(); }
+function openViewer(i){ V.i = i; viewer.classList.add('on'); document.body.style.overflow = 'hidden'; history.pushState({ id: cur.id, v: 1 }, '', location.hash || '#' + cur.id); loadV(); }
+function closeViewer(back = true){ viewer.classList.remove('on'); document.body.style.overflow = ''; if (back && history.state && history.state.v) history.back(); }
+$('#vclose').onclick = () => closeViewer();
+$('#vprev').onclick = () => { if (V.i > 0) { V.i--; loadV(); } };
+$('#vnext').onclick = () => { if (V.i < cur.p.length - 1) { V.i++; loadV(); } };
+$('#vin').onclick = () => zoomAt(1.6, viewer.clientWidth / 2, viewer.clientHeight / 2);
+$('#vout').onclick = () => zoomAt(1 / 1.6, viewer.clientWidth / 2, viewer.clientHeight / 2);
+$('#vfit').onclick = fit;
+window.addEventListener('resize', () => { if (viewer.classList.contains('on') && vimg.naturalWidth) fit(); });
+viewer.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  viewer.setPointerCapture(e.pointerId); V.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (V.pts.size === 1) {
+    const now = Date.now();
+    if (now - V.lastTap < 300) { if (V.s > V.fit * 1.05) fit(); else zoomAt(2.5, e.clientX, e.clientY); V.lastTap = 0; }
+    else V.lastTap = now;
+  }
+  V.start = null;
+});
+viewer.addEventListener('pointermove', e => {
+  if (!V.pts.has(e.pointerId)) return;
+  const prev = V.pts.get(e.pointerId); V.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (V.pts.size === 1) { V.x += e.clientX - prev[0]; V.y += e.clientY - prev[1]; clamp(); apply(); }
+  else if (V.pts.size === 2) {
+    const [a, b] = [...V.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (V.start) { zoomAt(d / V.start.d, c[0], c[1]); V.x += c[0] - V.start.c[0]; V.y += c[1] - V.start.c[1]; clamp(); apply(); }
+    V.start = { d, c };
+  }
+});
+const up = e => { V.pts.delete(e.pointerId); V.start = null; };
+viewer.addEventListener('pointerup', up); viewer.addEventListener('pointercancel', up);
+viewer.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+document.addEventListener('keydown', e => { if (!viewer.classList.contains('on')) return; if (e.key === 'Escape') closeViewer(); if (e.key === 'ArrowRight') $('#vnext').click(); if (e.key === 'ArrowLeft') $('#vprev').click(); });
+
+// ---------- guardar sin internet ----------
+$('#off-btn').onclick = async () => {
+  const b = $('#off-btn'), msg = $('#off-msg'); b.disabled = true;
+  const files = [...new Set([...BOOK.map(img), ...BOOK.map(th)])]; let ok = 0;
+  for (const f of files) { try { const r = await fetch(f, { cache: 'reload' }); if (r.ok) { ok++; if ('caches' in window) { const c = await caches.open('aislacion-v4'); await c.put(new URL(f, location.href).href, r.clone()); } } } catch(e){} msg.textContent = `Guardando… ${ok} de ${files.length}`; }
+  msg.textContent = ok === files.length ? 'Listo: el libro ya está guardado en este teléfono.' : `Se guardaron ${ok} de ${files.length}. Revise su internet y vuelva a intentar.`;
+  ls.set('pat-off', ok === files.length); b.disabled = false; b.textContent = ok === files.length ? 'Actualizar' : 'Reintentar';
+};
+if (ls.get('pat-off', false)) { $('#off-msg').textContent = 'El libro ya está guardado en este teléfono.'; $('#off-btn').textContent = 'Actualizar'; }
+
+renderList();
+{ const id = location.hash.slice(1); if (id) { history.replaceState({}, '', location.pathname); history.pushState({ id }, '', '#' + id); openPat(id, false); } }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>
